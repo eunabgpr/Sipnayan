@@ -113,8 +113,13 @@ class ProfileScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
+                        // NOTE: removed the extra `margin: EdgeInsets.symmetric(horizontal: 8)`
+                        // that was here. The parent Container already applies `padding: all(18)`,
+                        // so the added margin pushed this box in by 18+8=26px on each side while
+                        // every other element in this card (avatar, name, "Level 1" chip) sits at
+                        // 18px. That mismatch made this box look narrower/misaligned. Now it's
+                        // flush with the rest of the card content.
                         Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: const Color(0xFF5B21B6).withOpacity(0.12),
