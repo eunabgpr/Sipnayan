@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'learn.dart';
-import 'quizzes.dart';
 import 'progress.dart';
+import 'profile.dart';
+// bottom nav centralized in navigation.dart
 
 // Rank system - from lowest to highest
 enum RankTier { warrior, elite, pro, master, grandmaster, legend }
@@ -85,12 +85,7 @@ class _RankBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.arrow_upward_rounded,
-            size: 12,
-            color: tier.color,
-          ),
-          const SizedBox(width: 4),
+          // Removed arrow icon; keep compact rank badge
           Text(
             '${tier.displayName} $_levelRoman',
             style: TextStyle(
@@ -153,7 +148,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             const SizedBox(height: 12),
                             const _QuickPracticeGrid(),
                             const SizedBox(height: 18),
-                            const SizedBox(height: 110),
+                            const SizedBox(height: 56),
                           ],
                         ),
                       ),
@@ -165,30 +160,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: _BottomNav(
-        selectedIndex: selectedIndex,
-        onChanged: (value) {
-          if (value == 1) {
-            // Navigate to Learn screen
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const LearnScreen()),
-            );
-          } else if (value == 2) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const QuizzesScreen()),
-            );
-          } else if (value == 3) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const ProgressScreen()),
-            );
-          } else {
-            setState(() => selectedIndex = value);
-          }
-        },
-      ),
+      // Bottom navigation handled by NavigationPage
     );
   }
 }
@@ -211,7 +183,7 @@ class _Header extends StatelessWidget {
               Text(
                 'Kumusta,',
                 style: theme.textTheme.titleMedium?.copyWith(
-                  color: colorScheme.primary.withOpacity(0.9),
+                  color: theme.colorScheme.primary.withOpacity(0.9),
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -220,26 +192,67 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: colorScheme.primary,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: colorScheme.primary.withOpacity(0.25),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.colorScheme.primary.withOpacity(0.25),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Text(
-            'Lv.1',
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
+              child: Text(
+                'Lv.1',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ProfileScreen(),
+                    ),
+                  );
+                },
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFF8A4A), Color(0xFFFF5A5F)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      'A',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -252,7 +265,6 @@ class _XpCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -266,12 +278,12 @@ class _XpCard extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [colorScheme.primary, const Color(0xFF5B21B6)],
+            colors: [theme.colorScheme.primary, const Color(0xFF5B21B6)],
           ),
           borderRadius: BorderRadius.circular(28),
           boxShadow: [
             BoxShadow(
-              color: colorScheme.primary.withOpacity(0.25),
+              color: theme.colorScheme.primary.withOpacity(0.25),
               blurRadius: 24,
               offset: const Offset(0, 14),
             ),
@@ -522,14 +534,15 @@ class _TipBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFD7CFFF)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.lightbulb_rounded, color: colorScheme.secondary, size: 22),
+          Icon(Icons.lightbulb_rounded,
+              color: theme.colorScheme.secondary, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -554,7 +567,7 @@ class _LeaderboardSection extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: const Color(0xFFDCD5FF)),
         boxShadow: [
@@ -931,115 +944,7 @@ class _PracticeTile extends StatelessWidget {
   }
 }
 
-class _BottomNav extends StatelessWidget {
-  const _BottomNav({required this.selectedIndex, required this.onChanged});
-
-  final int selectedIndex;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 20,
-            offset: const Offset(0, -8),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavItem(
-                icon: Icons.home_rounded,
-                label: 'Home',
-                selected: selectedIndex == 0,
-                selectedColor: colorScheme.primary,
-                onTap: () => onChanged(0),
-              ),
-              _NavItem(
-                icon: Icons.menu_book_rounded,
-                label: 'Learn',
-                selected: selectedIndex == 1,
-                selectedColor: colorScheme.primary,
-                onTap: () => onChanged(1),
-              ),
-              _NavItem(
-                icon: Icons.quiz_rounded,
-                label: 'Quizzes',
-                selected: selectedIndex == 2,
-                selectedColor: colorScheme.primary,
-                onTap: () => onChanged(2),
-              ),
-              _NavItem(
-                icon: Icons.bar_chart_rounded,
-                label: 'Progress',
-                selected: selectedIndex == 3,
-                selectedColor: colorScheme.primary,
-                onTap: () => onChanged(3),
-              ),
-              _NavItem(
-                icon: Icons.person_rounded,
-                label: 'Profile',
-                selected: selectedIndex == 4,
-                selectedColor: colorScheme.primary,
-                onTap: () => onChanged(4),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.selectedColor,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final Color selectedColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkResponse(
-      onTap: onTap,
-      radius: 30,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: selected ? selectedColor : const Color(0xFF887FAD)),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: selected ? selectedColor : const Color(0xFF887FAD),
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+// Bottom navigation extracted to lib/widgets/bottom_nav.dart
 
 class _BackgroundGlow extends StatelessWidget {
   const _BackgroundGlow();

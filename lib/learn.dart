@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'dashboard.dart';
+// Navigation handled by NavigationPage
 import 'learn/arithmetic.dart';
 import 'learn/math_literacy.dart';
 import 'learn/geometry.dart';
 import 'learn/algebra.dart';
-import 'quizzes.dart';
+// profile is reachable via NavigationPage
+// bottom nav centralized in navigation.dart
 
 class LearnScreen extends StatefulWidget {
   const LearnScreen({super.key});
@@ -139,20 +140,7 @@ class _LearnScreenState extends State<LearnScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: _BottomNav(
-        selectedIndex: selectedIndex,
-        onChanged: (value) {
-          if (value == 0) {
-            // Navigate back to Home/Dashboard
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const DashboardScreen()),
-            );
-          } else {
-            setState(() => selectedIndex = value);
-          }
-        },
-      ),
+      // Bottom navigation handled by NavigationPage
     );
   }
 }
@@ -275,125 +263,4 @@ class _SubjectCard extends StatelessWidget {
   }
 }
 
-class _BottomNav extends StatelessWidget {
-  const _BottomNav({required this.selectedIndex, required this.onChanged});
-
-  final int selectedIndex;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 20,
-            offset: const Offset(0, -8),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavItem(
-                icon: Icons.home_rounded,
-                label: 'Home',
-                selected: selectedIndex == 0,
-                selectedColor: colorScheme.primary,
-                onTap: () => onChanged(0),
-              ),
-              _NavItem(
-                icon: Icons.menu_book_rounded,
-                label: 'Learn',
-                selected: selectedIndex == 1,
-                selectedColor: colorScheme.primary,
-                onTap: () => onChanged(1),
-              ),
-              _NavItem(
-                icon: Icons.quiz_rounded,
-                label: 'Quizzes',
-                selected: selectedIndex == 2,
-                selectedColor: colorScheme.primary,
-                onTap: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const QuizzesScreen(),
-                    ),
-                  );
-                },
-              ),
-              _NavItem(
-                icon: Icons.bar_chart_rounded,
-                label: 'Progress',
-                selected: selectedIndex == 3,
-                selectedColor: colorScheme.primary,
-                onTap: () => onChanged(3),
-              ),
-              _NavItem(
-                icon: Icons.person_rounded,
-                label: 'Profile',
-                selected: selectedIndex == 4,
-                selectedColor: colorScheme.primary,
-                onTap: () => onChanged(4),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.selectedColor,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final Color selectedColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = selected ? selectedColor : const Color(0xFF9CA3AF);
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: 26),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+// Bottom navigation moved to lib/widgets/bottom_nav.dart

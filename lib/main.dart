@@ -1,13 +1,106 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
-import 'dashboard.dart';
+import 'learn.dart';
+import 'quizzes.dart';
+import 'progress.dart';
+import 'profile.dart';
+import 'theme_controller.dart';
+import 'navigation.dart';
+import 'models/user.dart';
+import 'screens/login.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Hive.initFlutter();
+
+  Hive.registerAdapter(UserAdapter());
+
+  final box = await Hive.openBox<User>('users');
+
+  // ==========================
+  // TEMPORARY - FOR DEBUGGING
+  // Remove these two lines after login works.
+  // ==========================
+  await box.clear();
+
+  final users = [
+    User(
+      id: 1,
+      email: 'student1@example.com',
+      password: 'password123',
+      name: 'Student One',
+      xp: 10,
+    ),
+    User(
+      id: 2,
+      email: 'student2@example.com',
+      password: 'password123',
+      name: 'Student Two',
+      xp: 20,
+    ),
+    User(
+      id: 3,
+      email: 'student3@example.com',
+      password: 'password123',
+      name: 'Student Three',
+      xp: 30,
+    ),
+    User(
+      id: 4,
+      email: 'student4@example.com',
+      password: 'password123',
+      name: 'Student Four',
+      xp: 40,
+    ),
+    User(
+      id: 5,
+      email: 'student5@example.com',
+      password: 'password123',
+      name: 'Student Five',
+      xp: 50,
+    ),
+  ];
+
+  for (final user in users) {
+    await box.put(user.email, user);
+  }
+
+  // Print users in the console
+  print("========== USERS ==========");
+  for (final key in box.keys) {
+    final user = box.get(key);
+    print("$key -> ${user?.name}");
+  }
+
   runApp(const SipnayanApp());
+
+  print("Box opened");
+  print("Number of users: ${box.length}");
 }
 
-class SipnayanApp extends StatelessWidget {
+class SipnayanApp extends StatefulWidget {
   const SipnayanApp({super.key});
+
+  static _SipnayanAppState? of(BuildContext context) =>
+      context.findAncestorStateOfType<_SipnayanAppState>();
+
+  @override
+  _SipnayanAppState createState() => _SipnayanAppState();
+}
+
+class _SipnayanAppState extends State<SipnayanApp> {
+  ThemeMode _themeMode = ThemeMode.light;
+
+  ThemeMode get themeMode => _themeMode;
+
+  void toggleTheme() {
+    setState(() {
+      _themeMode =
+          _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,13 +126,24 @@ class SipnayanApp extends StatelessWidget {
       onSurface: const Color(0xFFF5F3FF),
     );
 
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'SIPNAYAN',
-      themeMode: ThemeMode.system,
-      theme: _buildTheme(lightScheme, Brightness.light),
-      darkTheme: _buildTheme(darkScheme, Brightness.dark),
-      home: const DashboardScreen(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeController.mode,
+      builder: (context, mode, _) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          title: 'SIPNAYAN',
+          themeMode: mode,
+          theme: _buildTheme(lightScheme, Brightness.light),
+          darkTheme: _buildTheme(darkScheme, Brightness.dark),
+          home: const LoginScreen(),
+          routes: {
+            '/learn': (context) => const LearnScreen(),
+            '/quizzes': (context) => const QuizzesScreen(),
+            '/progress': (context) => const ProgressScreen(),
+            '/profile': (context) => const ProfileScreen(),
+          },
+        );
+      },
     );
   }
 
