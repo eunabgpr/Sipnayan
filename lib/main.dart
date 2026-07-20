@@ -17,67 +17,9 @@ Future<void> main() async {
 
   Hive.registerAdapter(UserAdapter());
 
-  final box = await Hive.openBox<User>('users');
-
-  // ==========================
-  // TEMPORARY - FOR DEBUGGING
-  // Remove these two lines after login works.
-  // ==========================
-  await box.clear();
-
-  final users = [
-    User(
-      id: 1,
-      email: 'student1@example.com',
-      password: 'password123',
-      name: 'Student One',
-      xp: 10,
-    ),
-    User(
-      id: 2,
-      email: 'student2@example.com',
-      password: 'password123',
-      name: 'Student Two',
-      xp: 20,
-    ),
-    User(
-      id: 3,
-      email: 'student3@example.com',
-      password: 'password123',
-      name: 'Student Three',
-      xp: 30,
-    ),
-    User(
-      id: 4,
-      email: 'student4@example.com',
-      password: 'password123',
-      name: 'Student Four',
-      xp: 40,
-    ),
-    User(
-      id: 5,
-      email: 'student5@example.com',
-      password: 'password123',
-      name: 'Student Five',
-      xp: 50,
-    ),
-  ];
-
-  for (final user in users) {
-    await box.put(user.email, user);
-  }
-
-  // Print users in the console
-  print("========== USERS ==========");
-  for (final key in box.keys) {
-    final user = box.get(key);
-    print("$key -> ${user?.name}");
-  }
+  await Hive.openBox<User>('users');
 
   runApp(const SipnayanApp());
-
-  print("Box opened");
-  print("Number of users: ${box.length}");
 }
 
 class SipnayanApp extends StatefulWidget {

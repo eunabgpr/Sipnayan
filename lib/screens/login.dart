@@ -1,8 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';
+import 'package:http/http.dart' as http;
 
 import '../navigation.dart';
-import '../models/user.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -13,7 +14,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  final _studentNumberController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _loading = false;
 
@@ -23,32 +24,24 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _loading = true);
 
     try {
-      final box = Hive.box<User>('users');
+      final response = await http.post(
+        Uri.parse("http://10.0.2.2:3000/api/auth/login"),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: jsonEncode({
+          "student_number": _studentNumberController.text.trim(),
+          "password": _passwordController.text.trim(),
+        }),
+      );
 
-      print("========== LOGIN DEBUG ==========");
-      print("Users in Hive: ${box.keys.toList()}");
+      final data = jsonDecode(response.body);
 
-      final email = _emailController.text.trim();
-      final password = _passwordController.text.trim();
-
-      print("Email entered: $email");
-      print("Password entered: $password");
-
-      final User? user = box.get(email);
-
-      print("User found: $user");
-
-      if (user == null) {
+      if (response.statusCode == 200 && data["success"] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("User not found")),
-        );
-      } else if (user.password != password) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Incorrect password")),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Welcome ${user.name}!")),
+          SnackBar(
+            content: Text("Welcome ${data["user"]["full_name"]}!"),
+          ),
         );
 
         Navigator.pushReplacement(
@@ -57,12 +50,18 @@ class _LoginScreenState extends State<LoginScreen> {
             builder: (_) => const NavigationPage(),
           ),
         );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data["message"]),
+          ),
+        );
       }
     } catch (e) {
-      print(e);
-
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
+        SnackBar(
+          content: Text("Connection error: $e"),
+        ),
       );
     }
 
@@ -71,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _studentNumberController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -146,14 +145,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text('Email address',
+                              Text('Student Number',
                                   style: theme.textTheme.titleMedium),
                               const SizedBox(height: 8),
                               TextFormField(
-                                controller: _emailController,
+                                controller: _studentNumberController,
                                 decoration: InputDecoration(
-                                  hintText: 'Enter email address',
-                                  prefixIcon: const Icon(Icons.email_outlined),
+                                  hintText: 'Enter student number',
+                                  prefixIcon: const Icon(Icons.person),
                                   border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(14),
                                       borderSide: BorderSide.none),
@@ -161,9 +160,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   fillColor:
                                       theme.cardTheme.color?.withOpacity(0.9),
                                 ),
-                                keyboardType: TextInputType.emailAddress,
+                                keyboardType: TextInputType.text,
                                 validator: (v) => (v == null || v.isEmpty)
-                                    ? 'Enter email'
+                                    ? 'Enter student number'
                                     : null,
                               ),
                               const SizedBox(height: 16),
