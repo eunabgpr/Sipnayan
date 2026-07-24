@@ -17,6 +17,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _studentNumberController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _loading = false;
+  bool _obscurePassword = true;
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
@@ -30,14 +31,14 @@ class _LoginScreenState extends State<LoginScreen> {
           "Content-Type": "application/json",
         },
         body: jsonEncode({
-          "student_number": _studentNumberController.text.trim(),
+          "username": _studentNumberController.text.trim(),
           "password": _passwordController.text.trim(),
         }),
       );
 
       final data = jsonDecode(response.body);
 
-      if (response.statusCode == 200 && data["success"] == true) {
+      if (response.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("Welcome ${data["user"]["full_name"]}!"),
@@ -122,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: theme.textTheme.headlineLarge
                                 ?.copyWith(color: Colors.white)),
                         const SizedBox(height: 6),
-                        Text('Sign in to keep your streak going',
+                        Text('Welcome back! Continue your mathematics journey.',
                             style: theme.textTheme.bodyMedium
                                 ?.copyWith(color: Colors.white70)),
                       ],
@@ -145,24 +146,24 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text('Student Number',
+                              Text('Username',
                                   style: theme.textTheme.titleMedium),
                               const SizedBox(height: 8),
                               TextFormField(
                                 controller: _studentNumberController,
                                 decoration: InputDecoration(
-                                  hintText: 'Enter student number',
+                                  hintText: 'Enter your username',
                                   prefixIcon: const Icon(Icons.person),
                                   border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                      borderSide: BorderSide.none),
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide.none,
+                                  ),
                                   filled: true,
                                   fillColor:
                                       theme.cardTheme.color?.withOpacity(0.9),
                                 ),
-                                keyboardType: TextInputType.text,
                                 validator: (v) => (v == null || v.isEmpty)
-                                    ? 'Enter student number'
+                                    ? 'Enter your username'
                                     : null,
                               ),
                               const SizedBox(height: 16),
@@ -174,7 +175,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                 decoration: InputDecoration(
                                   hintText: 'Enter password',
                                   prefixIcon: const Icon(Icons.lock_outline),
-                                  suffixIcon: const Icon(Icons.remove_red_eye),
+                                  suffixIcon: IconButton(
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_off
+                                          : Icons.visibility,
+                                    ),
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscurePassword = !_obscurePassword;
+                                      });
+                                    },
+                                  ),
                                   border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(14),
                                       borderSide: BorderSide.none),
@@ -182,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   fillColor:
                                       theme.cardTheme.color?.withOpacity(0.9),
                                 ),
-                                obscureText: true,
+                                obscureText: _obscurePassword,
                                 validator: (v) => (v == null || v.isEmpty)
                                     ? 'Enter password'
                                     : null,
@@ -193,6 +205,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: primary,
+                                    foregroundColor: Colors.white,
                                     shape: RoundedRectangleBorder(
                                         borderRadius:
                                             BorderRadius.circular(14)),
@@ -216,39 +229,31 @@ class _LoginScreenState extends State<LoginScreen> {
                               Row(children: const [
                                 Expanded(child: Divider()),
                                 Padding(
-                                    padding:
-                                        EdgeInsets.symmetric(horizontal: 8.0),
-                                    child: Text('or')),
+                                  padding:
+                                      EdgeInsets.symmetric(horizontal: 8.0),
+                                  child: Text('or'),
+                                ),
                                 Expanded(child: Divider())
                               ]),
                               const SizedBox(height: 12),
-                              SizedBox(
-                                height: 50,
-                                child: OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(14)),
-                                    side: BorderSide(
-                                        color: primary.withOpacity(0.2)),
-                                  ),
-                                  onPressed: () {},
-                                  icon: const Text('G',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.black)),
-                                  label: const Text('Continue with Google',
-                                      style: TextStyle(color: Colors.black)),
+                              const SizedBox(height: 20),
+                              Text(
+                                "Need help accessing your account?\nPlease contact your teacher or administrator.",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 13,
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              Center(
-                                child: TextButton(
-                                  onPressed: () {},
-                                  child: Text("Don't have an account? Sign up",
-                                      style: theme.textTheme.bodyMedium),
+                              const SizedBox(height: 20),
+                              Text(
+                                "Sipnayan v1.0",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.grey,
+                                  fontSize: 12,
                                 ),
-                              )
+                              ),
                             ],
                           ),
                         ),
