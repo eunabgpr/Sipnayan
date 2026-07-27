@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+
+import '../questions/question_list_screen.dart';
+import '../teacher_dashboard.dart';
+import '../screens/teacher_profile.dart';
+import '../screens/teacher_quizzes.dart';
+import '../screens/teacher_students.dart';
+
+class TeacherNavigation extends StatefulWidget {
+  final String teacherName;
+  final int? classId;
+  final String token;
+
+  const TeacherNavigation({
+    super.key,
+    required this.teacherName,
+    required this.token,
+    this.classId,
+  });
+
+  @override
+  State<TeacherNavigation> createState() => _TeacherNavigationState();
+}
+
+class _TeacherNavigationState extends State<TeacherNavigation> {
+  int _selectedIndex = 0;
+
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _pages = [
+      TeacherDashboard(
+        teacherName: widget.teacherName,
+        className: widget.classId == null
+            ? 'No assigned class'
+            : 'Assigned Class: ${widget.classId}',
+      ),
+      QuestionListScreen(
+        token: widget.token,
+        classId: widget.classId,
+      ),
+      const TeacherStudents(),
+      const TeacherQuizzes(),
+      TeacherProfile(
+        teacherName: widget.teacherName,
+      ),
+    ];
+  }
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _pages,
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: _onItemTapped,
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            activeIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.quiz_outlined),
+            activeIcon: Icon(Icons.quiz),
+            label: 'Questions',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.people_outline),
+            activeIcon: Icon(Icons.people),
+            label: 'Students',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.assignment_outlined),
+            activeIcon: Icon(Icons.assignment),
+            label: 'Quizzes',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../navigation.dart';
+import '../teacher/teacher_dashboard.dart';
+import '../teacher/navigation/teacher_navigation.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -36,37 +38,61 @@ class _LoginScreenState extends State<LoginScreen> {
         }),
       );
 
-      final data = jsonDecode(response.body);
+      final Map<String, dynamic> data = jsonDecode(response.body);
+
+      if (!mounted) return;
 
       if (response.statusCode == 200) {
+        final Map<String, dynamic> user = data["user"];
+        final String role = user["role"]?.toString() ?? "";
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Welcome ${data["user"]["full_name"]}!"),
+            content: Text("Welcome ${user["full_name"]}!"),
           ),
         );
 
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const NavigationPage(),
-          ),
-        );
+        if (role.toLowerCase() == "teacher") {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => TeacherNavigation(
+                teacherName: user["full_name"]?.toString() ?? "Teacher",
+                classId: user["class_id"] as int?,
+                token: data["token"]?.toString() ?? "",
+              ),
+            ),
+          );
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const NavigationPage(),
+            ),
+          );
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(data["message"]),
+            content: Text(
+              data["message"]?.toString() ?? "Login failed.",
+            ),
           ),
         );
       }
     } catch (e) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Connection error: $e"),
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
-
-    setState(() => _loading = false);
   }
 
   @override
@@ -119,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               color: Colors.white, size: 32),
                         ),
                         const SizedBox(height: 12),
-                        Text('Sipnayan',
+                        Text('X.L.N.S.',
                             style: theme.textTheme.headlineLarge
                                 ?.copyWith(color: Colors.white)),
                         const SizedBox(height: 6),
@@ -146,13 +172,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text('Student Number',
+                              Text('User Number',
                                   style: theme.textTheme.titleMedium),
                               const SizedBox(height: 8),
                               TextFormField(
                                 controller: _studentNumberController,
                                 decoration: InputDecoration(
-                                  hintText: 'Enter your student number',
+                                  hintText:
+                                      'Enter your student number or teacher number',
                                   prefixIcon: const Icon(Icons.person),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(14),
@@ -163,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       theme.cardTheme.color?.withOpacity(0.9),
                                 ),
                                 validator: (v) => (v == null || v.isEmpty)
-                                    ? 'Enter your student number'
+                                    ? 'Enter your student number or your teacher number'
                                     : null,
                               ),
                               const SizedBox(height: 16),
@@ -247,7 +274,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               const SizedBox(height: 20),
                               Text(
-                                "Sipnayan v1.0",
+                                "X.L.N.S. v1.0",
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: Colors.grey,

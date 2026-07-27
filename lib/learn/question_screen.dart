@@ -32,6 +32,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   int currentQuestionIndex = 0;
   int? selectedAnswerIndex;
   bool answerSubmitted = false;
+  bool isSavingResult = false;
   int score = 0;
   int xpEarned = 0;
 
@@ -46,22 +47,24 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
   Future<bool> _savePracticeAttempt() async {
     try {
-      final response = await http.post(
-        Uri.parse(
-          'http://10.0.2.2:3000/api/practice/attempts',
-        ),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'student_id': widget.studentId,
-          'topic': widget.topic,
-          'difficulty': widget.difficulty,
-          'score': score,
-          'total_questions': questions.length,
-          'exp_earned': xpEarned,
-        }),
-      );
+      final response = await http
+          .post(
+            Uri.parse(
+              'http://10.0.2.2:3000/api/practice/attempts',
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'student_id': widget.studentId,
+              'topic': widget.topic,
+              'difficulty': widget.difficulty,
+              'score': score,
+              'total_questions': questions.length,
+              'exp_earned': xpEarned,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 201) {
         return true;
@@ -163,8 +166,15 @@ class _QuestionScreenState extends State<QuestionScreen> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(context);
+
+                    await Future.delayed(
+                      const Duration(milliseconds: 250),
+                    );
+
+                    if (!mounted) return;
+
                     _goToNextQuestion();
                   },
                   child: Text(
@@ -221,6 +231,12 @@ class _QuestionScreenState extends State<QuestionScreen> {
   }
 
   Future<void> _showResults() async {
+    if (isSavingResult) return;
+
+    setState(() {
+      isSavingResult = true;
+    });
+
     final saved = await _savePracticeAttempt();
 
     if (!mounted) return;
@@ -229,12 +245,10 @@ class _QuestionScreenState extends State<QuestionScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Practice result could not be saved.',
+            'Practice result could not be saved, but your score is still shown.',
           ),
         ),
       );
-
-      return;
     }
 
     Navigator.pushReplacement(
