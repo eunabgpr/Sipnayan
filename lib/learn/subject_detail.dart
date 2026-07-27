@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-// Only import what this screen needs
-import '../quizzes.dart';
+import 'question_screen.dart';
 
 class SubjectDetailScreen extends StatefulWidget {
   const SubjectDetailScreen({
@@ -217,9 +216,12 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (context) =>
-                                            const QuizzesScreen(),
-                                      ),
+                                          builder: (context) => QuestionScreen(
+                                                studentId: 2,
+                                                subject: widget.subject,
+                                                topic: selectedTopic!,
+                                                difficulty: selectedDifficulty,
+                                              )),
                                     );
                                   }
                                 : null,

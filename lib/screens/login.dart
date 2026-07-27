@@ -26,12 +26,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final response = await http.post(
-        Uri.parse("http://10.0.2.2:3000/api/auth/login"),
+        Uri.parse("http://localhost:3000/api/auth/login"),
         headers: {
           "Content-Type": "application/json",
         },
         body: jsonEncode({
-          "username": _studentNumberController.text.trim(),
+          "student_number": _studentNumberController.text.trim(),
           "password": _passwordController.text.trim(),
         }),
       );
@@ -146,13 +146,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text('Username',
+                              Text('Student Number',
                                   style: theme.textTheme.titleMedium),
                               const SizedBox(height: 8),
                               TextFormField(
                                 controller: _studentNumberController,
                                 decoration: InputDecoration(
-                                  hintText: 'Enter your username',
+                                  hintText: 'Enter your student number',
                                   prefixIcon: const Icon(Icons.person),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(14),
@@ -163,7 +163,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       theme.cardTheme.color?.withOpacity(0.9),
                                 ),
                                 validator: (v) => (v == null || v.isEmpty)
-                                    ? 'Enter your username'
+                                    ? 'Enter your student number'
                                     : null,
                               ),
                               const SizedBox(height: 16),

@@ -7,7 +7,7 @@ import 'progress.dart';
 import 'profile.dart';
 import 'theme_controller.dart';
 import 'navigation.dart';
-import 'models/user.dart';
+import 'learn/models/user.dart';
 import 'screens/login.dart';
 
 Future<void> main() async {
