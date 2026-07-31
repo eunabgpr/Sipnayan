@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
 import 'progress.dart';
 import 'profile.dart';
-// bottom nav centralized in navigation.dart
 
-// Rank system - from lowest to highest
+const Color dashboardBackground = Color(0xFFFBFAF5);
+const Color dashboardSurface = Color(0xFFFFFFFF);
+const Color dashboardBorder = Color(0xFFE6E0D5);
+
+const Color dashboardPrimary = Color(0xFF245E68);
+const Color dashboardSecondary = Color(0xFFF2A11F);
+const Color dashboardRed = Color(0xFFB42335);
+
+const Color dashboardText = Color(0xFF171717);
+const Color dashboardMutedText = Color(0xFF6F6B68);
+const Color dashboardSoftBackground = Color(0xFFF3EFE7);
+
 enum RankTier { warrior, elite, pro, master, grandmaster, legend }
 
 extension RankTierExtension on RankTier {
@@ -66,7 +76,7 @@ class _RankBadge extends StatelessWidget {
   });
 
   final RankTier tier;
-  final int level; // 1-5 (I-V)
+  final int level;
 
   String get _levelRoman {
     const romans = ['I', 'II', 'III', 'IV', 'V'];
@@ -76,25 +86,21 @@ class _RankBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: tier.backgroundColor,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: tier.color.withOpacity(0.3)),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 4,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Removed arrow icon; keep compact rank badge
-          Text(
-            '${tier.displayName} $_levelRoman',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: tier.color,
-            ),
-          ),
-        ],
+      decoration: BoxDecoration(
+        color: tier.color,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        '${tier.displayName} $_levelRoman',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -113,7 +119,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
 
     return Scaffold(
       body: Stack(
@@ -131,7 +136,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _Header(colorScheme: colorScheme, theme: theme),
+                            const _Header(),
                             const SizedBox(height: 18),
                             const _XpCard(),
                             const SizedBox(height: 16),
@@ -139,7 +144,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             const SizedBox(height: 16),
                             const _DailyChallengeCard(),
                             const SizedBox(height: 14),
-                            _TipBanner(colorScheme: colorScheme),
+                            const _TipBanner(),
                             const SizedBox(height: 18),
                             const _LeaderboardSection(),
                             const SizedBox(height: 18),
@@ -166,93 +171,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.colorScheme, required this.theme});
-
-  final ColorScheme colorScheme;
-  final ThemeData theme;
+  const _Header();
 
   @override
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
+        const Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Kumusta,',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.primary.withOpacity(0.9),
+                style: TextStyle(
+                  color: dashboardPrimary,
+                  fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text('Alice', style: theme.textTheme.headlineLarge),
+              SizedBox(height: 2),
+              Text(
+                'Alice',
+                style: TextStyle(
+                  color: dashboardText,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  height: 1,
+                ),
+              ),
             ],
           ),
         ),
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: theme.colorScheme.primary.withOpacity(0.25),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Text(
-                'Lv.1',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 7,
+          ),
+          decoration: BoxDecoration(
+            color: dashboardSurface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: dashboardBorder,
             ),
-            const SizedBox(width: 12),
-            Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ProfileScreen(),
-                    ),
-                  );
-                },
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFF8A4A), Color(0xFFFF5A5F)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: Center(
-                    child: Text(
-                      'A',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+          ),
+          child: const Text(
+            'Lv.1',
+            style: TextStyle(
+              color: dashboardPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
             ),
-          ],
+          ),
         ),
       ],
     );
@@ -264,112 +234,115 @@ class _XpCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const ProgressScreen()),
+          MaterialPageRoute(
+            builder: (_) => const ProgressScreen(),
+          ),
         );
       },
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [theme.colorScheme.primary, const Color(0xFF5B21B6)],
+          color: dashboardSurface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: dashboardBorder,
           ),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: theme.colorScheme.primary.withOpacity(0.25),
-              blurRadius: 24,
-              offset: const Offset(0, 14),
-            ),
-          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Expanded(
+                const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Total XP',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: Colors.white.withOpacity(0.82),
+                        style: TextStyle(
+                          color: dashboardMutedText,
+                          fontSize: 13,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 2),
                       Text(
                         '0',
-                        style: theme.textTheme.headlineLarge?.copyWith(
-                          color: Colors.white,
-                          fontSize: 42,
+                        style: TextStyle(
+                          color: dashboardPrimary,
+                          fontSize: 34,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFFA726), Color(0xFFFF5A5F)],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
                   ),
-                  child: Row(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF4F4),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFF0CDD2),
+                    ),
+                  ),
+                  child: const Row(
                     children: [
-                      const Icon(Icons.local_fire_department_rounded,
-                          color: Colors.white, size: 28),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '1',
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              color: Colors.white,
-                              fontSize: 26,
-                            ),
-                          ),
-                          Text(
-                            'day streak',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
+                      Icon(
+                        Icons.local_fire_department_rounded,
+                        color: dashboardRed,
+                        size: 18,
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        '1',
+                        style: TextStyle(
+                          color: dashboardRed,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'day streak',
+                        style: TextStyle(
+                          color: dashboardRed,
+                          fontSize: 13,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
             ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: LinearProgressIndicator(
-                value: 0.0,
+              borderRadius: BorderRadius.circular(20),
+              child: const LinearProgressIndicator(
+                value: 0,
                 minHeight: 8,
-                backgroundColor: Colors.white.withOpacity(0.25),
-                valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                backgroundColor: dashboardSoftBackground,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  dashboardPrimary,
+                ),
               ),
             ),
             const SizedBox(height: 8),
-            Align(
+            const Align(
               alignment: Alignment.centerRight,
               child: Text(
                 '100 XP to Lv.2',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: Colors.white.withOpacity(0.86),
+                style: TextStyle(
+                  color: dashboardMutedText,
+                  fontSize: 12,
                 ),
               ),
             ),
@@ -385,33 +358,33 @@ class _StatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: const [
+    return const Row(
+      children: [
         Expanded(
           child: _StatCard(
             icon: Icons.check_circle_rounded,
-            iconColor: Color(0xFF10B981),
-            iconBg: Color(0xFFE7F8F0),
+            iconColor: dashboardPrimary,
+            iconBg: Colors.transparent,
             value: '0',
             label: 'Correct',
           ),
         ),
-        SizedBox(width: 12),
+        SizedBox(width: 10),
         Expanded(
           child: _StatCard(
             icon: Icons.bar_chart_rounded,
-            iconColor: Color(0xFF8B5CF6),
-            iconBg: Color(0xFFF1EAFE),
+            iconColor: dashboardSecondary,
+            iconBg: Colors.transparent,
             value: '0%',
             label: 'Accuracy',
           ),
         ),
-        SizedBox(width: 12),
+        SizedBox(width: 10),
         Expanded(
           child: _StatCard(
             icon: Icons.emoji_events_rounded,
-            iconColor: Color(0xFFF59E0B),
-            iconBg: Color(0xFFFFF3D8),
+            iconColor: dashboardRed,
+            iconBg: Colors.transparent,
             value: '0',
             label: 'Badges',
           ),
@@ -438,36 +411,44 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      height: 105,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 13,
+      ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFDCD5FF)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        color: dashboardSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: dashboardBorder,
+        ),
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, color: iconColor, size: 24),
+          Icon(
+            icon,
+            color: iconColor,
+            size: 20,
           ),
-          const SizedBox(height: 12),
-          Text(value, style: theme.textTheme.headlineMedium),
+          const SizedBox(height: 7),
+          Text(
+            value,
+            style: const TextStyle(
+              color: dashboardText,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(label, style: theme.textTheme.bodyMedium),
+          Text(
+            label,
+            style: const TextStyle(
+              color: dashboardMutedText,
+              fontSize: 12,
+            ),
+          ),
         ],
       ),
     );
@@ -479,43 +460,62 @@ class _DailyChallengeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 15,
+      ),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFB300), Color(0xFFEF4444)],
+        color: dashboardSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: dashboardBorder,
         ),
-        borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
         children: [
-          const Icon(Icons.flash_on_rounded, color: Colors.white, size: 30),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF4E7),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.flash_on_rounded,
+              color: dashboardSecondary,
+              size: 25,
+            ),
+          ),
           const SizedBox(width: 12),
-          Expanded(
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Daily Challenge',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: Colors.white,
-                    fontSize: 18,
+                  style: TextStyle(
+                    color: dashboardText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2),
                 Text(
                   "Complete today's challenge for +50 XP",
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withOpacity(0.95),
+                  style: TextStyle(
+                    color: dashboardMutedText,
+                    fontSize: 12,
+                    height: 1.3,
                   ),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded,
-              color: Colors.white, size: 28),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: dashboardMutedText,
+          ),
         ],
       ),
     );
@@ -523,31 +523,34 @@ class _DailyChallengeCard extends StatelessWidget {
 }
 
 class _TipBanner extends StatelessWidget {
-  const _TipBanner({required this.colorScheme});
-
-  final ColorScheme colorScheme;
+  const _TipBanner();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFD7CFFF)),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 12,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      decoration: BoxDecoration(
+        color: dashboardSoftBackground,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: const Row(
         children: [
-          Icon(Icons.lightbulb_rounded,
-              color: theme.colorScheme.secondary, size: 22),
-          const SizedBox(width: 10),
+          Icon(
+            Icons.lightbulb_outline_rounded,
+            color: dashboardSecondary,
+            size: 18,
+          ),
+          SizedBox(width: 9),
           Expanded(
             child: Text(
-              'Your streak keeps growing as long as you practice daily.',
-              style: theme.textTheme.bodyLarge,
+              'Each subject builds on others — try them all!',
+              style: TextStyle(
+                color: dashboardMutedText,
+                fontSize: 12,
+              ),
             ),
           ),
         ],
@@ -561,100 +564,81 @@ class _LeaderboardSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFDCD5FF)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          "Today's Leaderboard",
+          style: TextStyle(
+            color: dashboardText,
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Today\'s Leaderboard',
-            style: theme.textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: dashboardSurface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: dashboardBorder,
+            ),
           ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: const [
-              Expanded(
-                child: _LeaderboardPodiumEntry(
-                  rank: '2nd',
-                  name: 'Brent',
-                  xp: '17200 XP',
-                  circleLabel: 'B',
-                  circleColor: Color(0xFF94A3B8),
-                  podiumColor: Color(0xFFE7EDF6),
-                  heightFactor: 0.82,
-                  rankTier: RankTier.grandmaster,
-                  rankLevel: 3,
-                ),
+          child: const Column(
+            children: [
+              _LeaderboardRow(
+                position: '1',
+                badge: 'A',
+                badgeColor: Color(0xFFFFF0F1),
+                name: 'Aiko',
+                xp: '38,500',
+                rankTier: RankTier.legend,
+                rankLevel: 1,
               ),
-              SizedBox(width: 10),
-              Expanded(
-                child: _LeaderboardPodiumEntry(
-                  rank: '1st',
-                  name: 'Aiko',
-                  xp: '38500 XP',
-                  circleLabel: 'A',
-                  circleColor: Color(0xFFFF7A18),
-                  podiumColor: Color(0xFFFBE7C8),
-                  crown: true,
-                  heightFactor: 1.0,
-                  rankTier: RankTier.legend,
-                  rankLevel: 1,
-                ),
+              _DividerLine(),
+              _LeaderboardRow(
+                position: '2',
+                badge: 'B',
+                badgeColor: Color(0xFFF0F5F6),
+                name: 'Brent',
+                xp: '17,200',
+                rankTier: RankTier.grandmaster,
+                rankLevel: 3,
               ),
-              SizedBox(width: 10),
-              Expanded(
-                child: _LeaderboardPodiumEntry(
-                  rank: '3rd',
-                  name: 'Carla',
-                  xp: '5800 XP',
-                  circleLabel: 'C',
-                  circleColor: Color(0xFFC77D30),
-                  podiumColor: Color(0xFFF5E7D7),
-                  heightFactor: 0.76,
-                  rankTier: RankTier.master,
-                  rankLevel: 2,
-                ),
+              _DividerLine(),
+              _LeaderboardRow(
+                position: '3',
+                badge: 'C',
+                badgeColor: Color(0xFFF6F0FF),
+                name: 'Carla',
+                xp: '5,800',
+                rankTier: RankTier.master,
+                rankLevel: 2,
+              ),
+              _DividerLine(),
+              _LeaderboardRow(
+                position: '4',
+                badge: 'D',
+                badgeColor: Color(0xFFFFF5E9),
+                name: 'Diego',
+                xp: '2,600',
+                rankTier: RankTier.pro,
+                rankLevel: 3,
+              ),
+              _DividerLine(),
+              _LeaderboardRow(
+                position: '5',
+                badge: 'E',
+                badgeColor: Color(0xFFFFEFF1),
+                name: 'Ella',
+                xp: '650',
+                rankTier: RankTier.elite,
+                rankLevel: 1,
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          const _LeaderboardRow(
-            position: '4',
-            badge: 'D',
-            badgeColor: Color(0xFFFFD59E),
-            name: 'Diego',
-            xp: '2600 XP',
-            rankTier: RankTier.pro,
-            rankLevel: 3,
-          ),
-          const _DividerLine(),
-          const _LeaderboardRow(
-            position: '5',
-            badge: 'E',
-            badgeColor: Color(0xFFE1D5FF),
-            name: 'Ella',
-            xp: '650 XP',
-            rankTier: RankTier.elite,
-            rankLevel: 1,
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -772,55 +756,84 @@ class _LeaderboardRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 12,
+      ),
       child: Row(
         children: [
-          SizedBox(
-            width: 20,
+          Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: position == '1'
+                  ? const Color(0xFFFFF5E7)
+                  : const Color(0xFFF1F5F5),
+              borderRadius: BorderRadius.circular(9),
+            ),
             child: Text(
               position,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: const Color(0xFF7D6CFF),
+              style: TextStyle(
+                color: position == '1' ? dashboardSecondary : dashboardPrimary,
+                fontSize: 13,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Container(
-            width: 30,
-            height: 30,
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: badgeColor,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(11),
             ),
-            child: Center(
-              child: Text(
-                badge,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: const Color(0xFF7D3A00),
-                  fontWeight: FontWeight.w900,
-                ),
+            child: Text(
+              badge,
+              style: const TextStyle(
+                color: dashboardRed,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 4),
-                _RankBadge(tier: rankTier, level: rankLevel),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    color: dashboardText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                _RankBadge(
+                  tier: rankTier,
+                  level: rankLevel,
+                ),
               ],
             ),
           ),
           Text(
             xp,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: const Color(0xFF7D6CFF),
-              fontWeight: FontWeight.w800,
+            style: const TextStyle(
+              color: dashboardMutedText,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(width: 3),
+          const Text(
+            'xp',
+            style: TextStyle(
+              color: dashboardMutedText,
+              fontSize: 10,
             ),
           ),
         ],
@@ -847,48 +860,43 @@ class _QuickPracticeGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth > 400 ? 2 : 1;
-        return GridView.count(
-          crossAxisCount: columns,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: columns == 1 ? 2.8 : 1.45,
-          children: const [
-            _PracticeTile(
-              icon: Icons.calculate_rounded,
-              iconColor: Color(0xFFF59E0B),
-              iconBg: Color(0xFFFFF2D9),
-              title: 'Arithmetic',
-              subtitle: 'Addition & subtraction',
-            ),
-            _PracticeTile(
-              icon: Icons.auto_graph_rounded,
-              iconColor: Color(0xFF3B82F6),
-              iconBg: Color(0xFFE7F0FF),
-              title: 'Geometry',
-              subtitle: 'Shapes & angles',
-            ),
-            _PracticeTile(
-              icon: Icons.functions_rounded,
-              iconColor: Color(0xFF8B5CF6),
-              iconBg: Color(0xFFF1EAFE),
-              title: 'Algebra',
-              subtitle: 'Expressions & equations',
-            ),
-            _PracticeTile(
-              icon: Icons.insert_chart_rounded,
-              iconColor: Color(0xFF10B981),
-              iconBg: Color(0xFFE7F8F0),
-              title: 'Data',
-              subtitle: 'Graphs & patterns',
-            ),
-          ],
-        );
-      },
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 1.45,
+      children: const [
+        _PracticeTile(
+          icon: Icons.calculate_rounded,
+          iconColor: dashboardSecondary,
+          iconBg: Color(0xFFFFF5E9),
+          title: 'Arithmetic',
+          subtitle: '',
+        ),
+        _PracticeTile(
+          icon: Icons.change_history_rounded,
+          iconColor: dashboardRed,
+          iconBg: Color(0xFFFFEFF1),
+          title: 'Geometry',
+          subtitle: '',
+        ),
+        _PracticeTile(
+          icon: Icons.code_rounded,
+          iconColor: dashboardSecondary,
+          iconBg: Color(0xFFFFF5E9),
+          title: 'Algebra',
+          subtitle: '',
+        ),
+        _PracticeTile(
+          icon: Icons.insert_chart_rounded,
+          iconColor: dashboardPrimary,
+          iconBg: Color(0xFFF0F5F6),
+          title: 'Math Lit',
+          subtitle: '',
+        ),
+      ],
     );
   }
 }
@@ -910,41 +918,52 @@ class _PracticeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFDCD5FF)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(icon, color: iconColor, size: 24),
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () {
+        // Add navigation later.
+      },
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: dashboardSurface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: dashboardBorder,
           ),
-          const SizedBox(height: 10),
-          Text(title,
-              style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
-          const SizedBox(height: 3),
-          Text(subtitle,
-              style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
-        ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(
+                icon,
+                color: iconColor,
+                size: 23,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: dashboardText,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
-
-// Bottom navigation extracted to lib/widgets/bottom_nav.dart
 
 class _BackgroundGlow extends StatelessWidget {
   const _BackgroundGlow();

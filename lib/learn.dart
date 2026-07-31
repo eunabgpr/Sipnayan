@@ -1,37 +1,47 @@
 import 'package:flutter/material.dart';
-// Navigation handled by NavigationPage
-import 'learn/arithmetic.dart';
-import 'learn/math_literacy.dart';
-import 'learn/geometry.dart';
+
 import 'learn/algebra.dart';
-// profile is reachable via NavigationPage
-// bottom nav centralized in navigation.dart
+import 'learn/arithmetic.dart';
+import 'learn/geometry.dart';
+import 'learn/math_literacy.dart';
 
 class LearnScreen extends StatefulWidget {
-  const LearnScreen({super.key});
+  final int studentId;
+  final String token;
+
+  const LearnScreen({
+    super.key,
+    required this.studentId,
+    required this.token,
+  });
 
   @override
   State<LearnScreen> createState() => _LearnScreenState();
 }
 
 class _LearnScreenState extends State<LearnScreen> {
-  int selectedIndex = 1; // Learn tab is selected
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F5FF),
+      backgroundColor: const Color(0xFFFBFAF5),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+              padding: const EdgeInsets.fromLTRB(
+                20,
+                24,
+                20,
+                20,
+              ),
               sliver: SliverToBoxAdapter(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
+                    constraints: const BoxConstraints(
+                      maxWidth: 520,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -53,18 +63,18 @@ class _LearnScreenState extends State<LearnScreen> {
                         _SubjectCard(
                           title: 'Arithmetic',
                           description: 'Master numbers and operations',
-                          icon: Icons.grid_view_rounded,
+                          icon: Icons.calculate_rounded,
                           topicsCount: 5,
                           solvedCount: 0,
-                          gradientColors: const [
-                            Color(0xFFFF8C42),
-                            Color(0xFFE85D04),
-                          ],
+                          backgroundColor: const Color(0xFFE7A53A),
                           onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const ArithmeticScreen(),
+                                builder: (context) => ArithmeticScreen(
+                                  studentId: widget.studentId,
+                                  token: widget.token,
+                                ),
                               ),
                             );
                           },
@@ -76,16 +86,15 @@ class _LearnScreenState extends State<LearnScreen> {
                           icon: Icons.bar_chart_rounded,
                           topicsCount: 5,
                           solvedCount: 0,
-                          gradientColors: const [
-                            Color(0xFF22C55E),
-                            Color(0xFF16A34A),
-                          ],
+                          backgroundColor: const Color(0xFF376A75),
                           onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) =>
-                                    const MathLiteracyScreen(),
+                                builder: (context) => MathLiteracyScreen(
+                                  studentId: widget.studentId,
+                                  token: widget.token,
+                                ),
                               ),
                             );
                           },
@@ -97,15 +106,15 @@ class _LearnScreenState extends State<LearnScreen> {
                           icon: Icons.change_history_rounded,
                           topicsCount: 6,
                           solvedCount: 0,
-                          gradientColors: const [
-                            Color(0xFF818CF8),
-                            Color(0xFF6366F1),
-                          ],
+                          backgroundColor: const Color(0xFFB12B30),
                           onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const GeometryScreen(),
+                                builder: (context) => GeometryScreen(
+                                  studentId: widget.studentId,
+                                  token: widget.token,
+                                ),
                               ),
                             );
                           },
@@ -117,15 +126,15 @@ class _LearnScreenState extends State<LearnScreen> {
                           icon: Icons.code_rounded,
                           topicsCount: 5,
                           solvedCount: 0,
-                          gradientColors: const [
-                            Color(0xFFC084FC),
-                            Color(0xFFA855F7),
-                          ],
+                          backgroundColor: const Color(0xFF735A91),
                           onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const AlgebraScreen(),
+                                builder: (context) => AlgebraScreen(
+                                  studentId: widget.studentId,
+                                  token: widget.token,
+                                ),
                               ),
                             );
                           },
@@ -140,7 +149,6 @@ class _LearnScreenState extends State<LearnScreen> {
           ],
         ),
       ),
-      // Bottom navigation handled by NavigationPage
     );
   }
 }
@@ -152,7 +160,7 @@ class _SubjectCard extends StatelessWidget {
     required this.icon,
     required this.topicsCount,
     required this.solvedCount,
-    required this.gradientColors,
+    required this.backgroundColor,
     this.onTap,
   });
 
@@ -161,106 +169,101 @@ class _SubjectCard extends StatelessWidget {
   final IconData icon;
   final int topicsCount;
   final int solvedCount;
-  final List<Color> gradientColors;
+  final Color backgroundColor;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: gradientColors,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Ink(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                blurRadius: 10,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: gradientColors.first.withOpacity(0.3),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Icon container
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.25),
-                borderRadius: BorderRadius.circular(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.25),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  icon,
+                  color: Colors.white,
+                  size: 28,
+                ),
               ),
-              child: Icon(
-                icon,
-                color: Colors.white,
-                size: 28,
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 22,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            // Title
-            Text(
-              title,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 22,
-              ),
-            ),
-            const SizedBox(height: 4),
-            // Description
-            Text(
-              description,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: Colors.white.withOpacity(0.9),
-                fontSize: 14,
-              ),
-            ),
-            const SizedBox(height: 14),
-            // Stats row
-            Row(
-              children: [
-                Icon(
-                  Icons.menu_book_rounded,
+              const SizedBox(height: 4),
+              Text(
+                description,
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.white.withOpacity(0.9),
-                  size: 16,
+                  fontSize: 14,
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  '$topicsCount topics',
-                  style: theme.textTheme.bodySmall?.copyWith(
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Icon(
+                    Icons.menu_book_rounded,
                     color: Colors.white.withOpacity(0.9),
-                    fontWeight: FontWeight.w500,
+                    size: 16,
                   ),
-                ),
-                const SizedBox(width: 16),
-                Icon(
-                  Icons.check_circle_outline_rounded,
-                  color: Colors.white.withOpacity(0.9),
-                  size: 16,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '$solvedCount solved',
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  const SizedBox(width: 6),
+                  Text(
+                    '$topicsCount topics',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.white.withOpacity(0.9),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Icon(
+                    Icons.check_circle_outline_rounded,
                     color: Colors.white.withOpacity(0.9),
-                    fontWeight: FontWeight.w500,
+                    size: 16,
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 6),
+                  Text(
+                    '$solvedCount solved',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.white.withOpacity(0.9),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
-
-// Bottom navigation moved to lib/widgets/bottom_nav.dart

@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-import 'learn.dart';
-import 'quizzes.dart';
-import 'progress.dart';
-import 'profile.dart';
-import 'theme_controller.dart';
-import 'navigation.dart';
 import 'learn/models/user.dart';
 import 'screens/login.dart';
+import 'theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Hive.initFlutter();
 
-  Hive.registerAdapter(UserAdapter());
+  if (!Hive.isAdapterRegistered(0)) {
+    Hive.registerAdapter(UserAdapter());
+  }
 
   await Hive.openBox<User>('users');
 
@@ -25,14 +22,15 @@ Future<void> main() async {
 class SipnayanApp extends StatefulWidget {
   const SipnayanApp({super.key});
 
-  static _SipnayanAppState? of(BuildContext context) =>
-      context.findAncestorStateOfType<_SipnayanAppState>();
+  static SipnayanAppState? of(BuildContext context) {
+    return context.findAncestorStateOfType<SipnayanAppState>();
+  }
 
   @override
-  _SipnayanAppState createState() => _SipnayanAppState();
+  State<SipnayanApp> createState() => SipnayanAppState();
 }
 
-class _SipnayanAppState extends State<SipnayanApp> {
+class SipnayanAppState extends State<SipnayanApp> {
   ThemeMode _themeMode = ThemeMode.light;
 
   ThemeMode get themeMode => _themeMode;
@@ -70,26 +68,29 @@ class _SipnayanAppState extends State<SipnayanApp> {
 
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: ThemeController.mode,
-      builder: (context, mode, _) {
+      builder: (context, mode, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'SIPNAYAN',
           themeMode: mode,
-          theme: _buildTheme(lightScheme, Brightness.light),
-          darkTheme: _buildTheme(darkScheme, Brightness.dark),
+          theme: _buildTheme(
+            lightScheme,
+            Brightness.light,
+          ),
+          darkTheme: _buildTheme(
+            darkScheme,
+            Brightness.dark,
+          ),
           home: const LoginScreen(),
-          routes: {
-            '/learn': (context) => const LearnScreen(),
-            '/quizzes': (context) => const QuizzesScreen(),
-            '/progress': (context) => const ProgressScreen(),
-            '/profile': (context) => const ProfileScreen(),
-          },
         );
       },
     );
   }
 
-  ThemeData _buildTheme(ColorScheme scheme, Brightness brightness) {
+  ThemeData _buildTheme(
+    ColorScheme scheme,
+    Brightness brightness,
+  ) {
     final baseText = brightness == Brightness.dark
         ? Typography.whiteMountainView
         : Typography.blackMountainView;
@@ -157,7 +158,9 @@ class _SipnayanAppState extends State<SipnayanApp> {
             ? const Color(0xFF171430)
             : Colors.white,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
       ),
     );
   }
