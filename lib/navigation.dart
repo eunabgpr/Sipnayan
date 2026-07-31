@@ -2,12 +2,19 @@ import 'package:flutter/material.dart';
 
 import 'dashboard.dart';
 import 'learn.dart';
-import 'quizzes.dart';
-import 'progress.dart';
 import 'profile.dart';
+import 'progress.dart';
+import 'quizzes.dart';
 
 class NavigationPage extends StatefulWidget {
-  const NavigationPage({super.key});
+  final int studentId;
+  final String token;
+
+  const NavigationPage({
+    super.key,
+    required this.studentId,
+    required this.token,
+  });
 
   @override
   State<NavigationPage> createState() => _NavigationPageState();
@@ -16,13 +23,23 @@ class NavigationPage extends StatefulWidget {
 class _NavigationPageState extends State<NavigationPage> {
   int _selectedIndex = 0;
 
-  final List<Widget> _pages = [
-    const DashboardScreen(),
-    const LearnScreen(),
-    const QuizzesScreen(),
-    const ProgressScreen(),
-    const ProfileScreen(),
-  ];
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _pages = [
+      const DashboardScreen(),
+      LearnScreen(
+        studentId: widget.studentId,
+        token: widget.token,
+      ),
+      const QuizzesScreen(),
+      const ProgressScreen(),
+      const ProfileScreen(),
+    ];
+  }
 
   void _onItemTapped(int index) {
     setState(() {
@@ -33,33 +50,97 @@ class _NavigationPageState extends State<NavigationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _pages[_selectedIndex],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
-        type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Home',
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _pages,
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFFBFAF5),
+          border: Border(
+            top: BorderSide(
+              color: Color(0xFFE6E0D5),
+              width: 1,
+            ),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.menu_book),
-            label: 'Learn',
+        ),
+        child: SafeArea(
+          top: false,
+          child: BottomNavigationBar(
+            currentIndex: _selectedIndex,
+            onTap: _onItemTapped,
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: const Color(0xFFFBFAF5),
+            elevation: 0,
+            selectedItemColor: const Color(0xFF245E68),
+            unselectedItemColor: const Color(0xFF77716C),
+            selectedLabelStyle: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+            unselectedLabelStyle: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(
+                  Icons.home_outlined,
+                  size: 25,
+                ),
+                activeIcon: Icon(
+                  Icons.home_rounded,
+                  size: 25,
+                ),
+                label: 'Home',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(
+                  Icons.menu_book_outlined,
+                  size: 25,
+                ),
+                activeIcon: Icon(
+                  Icons.menu_book_rounded,
+                  size: 25,
+                ),
+                label: 'Learn',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(
+                  Icons.workspace_premium_outlined,
+                  size: 25,
+                ),
+                activeIcon: Icon(
+                  Icons.workspace_premium_rounded,
+                  size: 25,
+                ),
+                label: 'Quizzes',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(
+                  Icons.bar_chart_outlined,
+                  size: 25,
+                ),
+                activeIcon: Icon(
+                  Icons.bar_chart_rounded,
+                  size: 25,
+                ),
+                label: 'Progress',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(
+                  Icons.person_outline_rounded,
+                  size: 25,
+                ),
+                activeIcon: Icon(
+                  Icons.person_rounded,
+                  size: 25,
+                ),
+                label: 'Profile',
+              ),
+            ],
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.quiz),
-            label: 'Quizzes',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.show_chart),
-            label: 'Progress',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+        ),
       ),
     );
   }

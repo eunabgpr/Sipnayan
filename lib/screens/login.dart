@@ -1,11 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';
+import 'package:http/http.dart' as http;
 
 import '../navigation.dart';
-import '../models/user.dart';
+import '../teacher/navigation/teacher_navigation.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  const LoginScreen({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -13,253 +15,516 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+
+  final _studentNumberController = TextEditingController();
   final _passwordController = TextEditingController();
+
   bool _loading = false;
+  bool _obscurePassword = true;
 
   Future<void> _login() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
 
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+    });
 
     try {
-      final box = Hive.box<User>('users');
+      final response = await http.post(
+        Uri.parse(
+          'http://localhost:3000/api/auth/login',
+        ),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'student_number': _studentNumberController.text.trim(),
+          'password': _passwordController.text.trim(),
+        }),
+      );
 
-      print("========== LOGIN DEBUG ==========");
-      print("Users in Hive: ${box.keys.toList()}");
+      final dynamic decodedBody = jsonDecode(response.body);
 
-      final email = _emailController.text.trim();
-      final password = _passwordController.text.trim();
-
-      print("Email entered: $email");
-      print("Password entered: $password");
-
-      final User? user = box.get(email);
-
-      print("User found: $user");
-
-      if (user == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("User not found")),
+      if (decodedBody is! Map<String, dynamic>) {
+        throw Exception(
+          'Invalid response from the server.',
         );
-      } else if (user.password != password) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Incorrect password")),
+      }
+
+      final Map<String, dynamic> data = decodedBody;
+
+      if (!mounted) {
+        return;
+      }
+
+      if (response.statusCode == 200) {
+        final dynamic userData = data['user'];
+
+        if (userData is! Map) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Invalid user data received.',
+              ),
+            ),
+          );
+          return;
+        }
+
+        final Map<String, dynamic> user = Map<String, dynamic>.from(userData);
+
+        final String role = user['role']?.toString().trim() ?? '';
+
+        final String token = data['token']?.toString().trim() ?? '';
+
+        final int? userId = int.tryParse(
+          user['user_id']?.toString() ?? '',
         );
+
+        final int? classId = int.tryParse(
+          user['class_id']?.toString() ?? '',
+        );
+
+        final String fullName = user['full_name']?.toString() ?? 'User';
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Welcome $fullName!',
+            ),
+          ),
+        );
+
+        if (role.toLowerCase() == 'teacher') {
+          if (token.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Invalid teacher login response.',
+                ),
+              ),
+            );
+            return;
+          }
+
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => TeacherNavigation(
+                teacherName: fullName,
+                classId: classId,
+                token: token,
+              ),
+            ),
+          );
+        } else {
+          if (userId == null || token.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Invalid student login response.',
+                ),
+              ),
+            );
+            return;
+          }
+
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => NavigationPage(
+                studentId: userId,
+                token: token,
+              ),
+            ),
+          );
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Welcome ${user.name}!")),
-        );
-
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const NavigationPage(),
+          SnackBar(
+            content: Text(
+              data['message']?.toString() ?? 'Login failed.',
+            ),
           ),
         );
       }
-    } catch (e) {
-      print(e);
+    } on FormatException {
+      if (!mounted) {
+        return;
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Error: $e")),
+        const SnackBar(
+          content: Text(
+            'The server returned an invalid response.',
+          ),
+        ),
       );
-    }
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
 
-    setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Connection error: $e',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
+    }
   }
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _studentNumberController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
+// Add it here
+  InputDecoration _loginInputDecoration({
+    required String hintText,
+    required IconData prefixIcon,
+    required Color fieldColor,
+    required Color borderColor,
+    required Color primaryColor,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      prefixIcon: Icon(prefixIcon),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: fieldColor,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(
+          color: primaryColor,
+          width: 1.8,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
+    const Color backgroundColor = Color(0xFFFBFAF5);
+    const Color cardColor = Color(0xFFFFFFFF);
+    const Color primaryColor = Color(0xFF98B7BD);
+    const Color darkTextColor = Color(0xFF171717);
+    const Color secondaryTextColor = Color(0xFF737373);
+    const Color borderColor = Color(0xFFE4E1D8);
+    const Color fieldColor = Color(0xFFFEFDF9);
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: backgroundColor,
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Center(
-            // NEW: constrains the whole login layout (header + card) to a
-            // reasonable max width and centers it. Without this, the Card
-            // (and the purple header) stretch to fill the entire viewport
-            // width on wide/web screens, which is why everything looked
-            // stretched out edge-to-edge.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                children: [
-                  // Purple header
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [primary, primary.withOpacity(0.85)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(28),
-                        bottomRight: Radius.circular(28),
-                      ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: 28,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 56,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 430,
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 28),
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const CircleAvatar(
-                          radius: 32,
-                          backgroundColor: Colors.white24,
-                          child: Icon(Icons.calculate,
-                              color: Colors.white, size: 32),
+                        // App icon
+                        Container(
+                          width: 82,
+                          height: 82,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F4F1),
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(
+                              color: const Color(0xFFD7E1DF),
+                              width: 1.5,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text(
+                            '🧮',
+                            style: TextStyle(
+                              fontSize: 38,
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        Text('Sipnayan',
-                            style: theme.textTheme.headlineLarge
-                                ?.copyWith(color: Colors.white)),
-                        const SizedBox(height: 6),
-                        Text('Sign in to keep your streak going',
-                            style: theme.textTheme.bodyMedium
-                                ?.copyWith(color: Colors.white70)),
+
+                        const SizedBox(height: 22),
+
+                        const Text(
+                          'X.L.N.S.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: darkTextColor,
+                            fontSize: 38,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        const Text(
+                          'Welcome back! Continue your mathematics journey.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: secondaryTextColor,
+                            fontSize: 16,
+                            height: 1.4,
+                          ),
+                        ),
+
+                        const SizedBox(height: 34),
+
+                        // Login card
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(
+                            24,
+                            28,
+                            24,
+                            24,
+                          ),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: borderColor,
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Text(
+                                  'User Number',
+                                  style: TextStyle(
+                                    color: secondaryTextColor,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                TextFormField(
+                                  controller: _studentNumberController,
+                                  textInputAction: TextInputAction.next,
+                                  style: const TextStyle(
+                                    color: darkTextColor,
+                                    fontSize: 16,
+                                  ),
+                                  decoration: _loginInputDecoration(
+                                    hintText:
+                                        'Enter your student number or teacher number',
+                                    prefixIcon: Icons.person_outline_rounded,
+                                    fieldColor: fieldColor,
+                                    borderColor: borderColor,
+                                    primaryColor: primaryColor,
+                                  ),
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return 'Enter your student number or teacher number';
+                                    }
+
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 20),
+                                const Text(
+                                  'Password',
+                                  style: TextStyle(
+                                    color: secondaryTextColor,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                TextFormField(
+                                  controller: _passwordController,
+                                  obscureText: _obscurePassword,
+                                  textInputAction: TextInputAction.done,
+                                  style: const TextStyle(
+                                    color: darkTextColor,
+                                    fontSize: 16,
+                                  ),
+                                  onFieldSubmitted: (_) {
+                                    if (!_loading) {
+                                      _login();
+                                    }
+                                  },
+                                  decoration: _loginInputDecoration(
+                                    hintText: 'Enter password',
+                                    prefixIcon: Icons.lock_outline_rounded,
+                                    fieldColor: fieldColor,
+                                    borderColor: borderColor,
+                                    primaryColor: primaryColor,
+                                    suffixIcon: IconButton(
+                                      onPressed: () {
+                                        setState(() {
+                                          _obscurePassword = !_obscurePassword;
+                                        });
+                                      },
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                        color: secondaryTextColor,
+                                      ),
+                                    ),
+                                  ),
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return 'Enter password';
+                                    }
+
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 26),
+                                SizedBox(
+                                  height: 58,
+                                  child: ElevatedButton(
+                                    onPressed: _loading ? null : _login,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: primaryColor,
+                                      foregroundColor: Colors.white,
+                                      disabledBackgroundColor:
+                                          primaryColor.withOpacity(0.6),
+                                      disabledForegroundColor: Colors.white,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(18),
+                                      ),
+                                    ),
+                                    child: _loading
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              color: Colors.white,
+                                              strokeWidth: 2.5,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'Sign In',
+                                            style: TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+                                const Row(
+                                  children: [
+                                    Expanded(
+                                      child: Divider(
+                                        color: borderColor,
+                                        thickness: 1,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                      ),
+                                      child: Text(
+                                        'or',
+                                        style: TextStyle(
+                                          color: secondaryTextColor,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Divider(
+                                        color: borderColor,
+                                        thickness: 1,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 24),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: fieldColor,
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: borderColor,
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.help_outline_rounded,
+                                        color: secondaryTextColor,
+                                        size: 22,
+                                      ),
+                                      SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          'Need help accessing your account?\nPlease contact your teacher or administrator.',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            color: secondaryTextColor,
+                                            fontSize: 13,
+                                            height: 1.5,
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(width: 22),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 22),
+                                const Text(
+                                  'X.L.N.S. v1.0',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: secondaryTextColor,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-
-                  // Form card
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Card(
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20)),
-                      elevation: 4,
-                      margin: const EdgeInsets.only(top: 20, bottom: 12),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16.0, vertical: 20),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text('Email address',
-                                  style: theme.textTheme.titleMedium),
-                              const SizedBox(height: 8),
-                              TextFormField(
-                                controller: _emailController,
-                                decoration: InputDecoration(
-                                  hintText: 'Enter email address',
-                                  prefixIcon: const Icon(Icons.email_outlined),
-                                  border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                      borderSide: BorderSide.none),
-                                  filled: true,
-                                  fillColor:
-                                      theme.cardTheme.color?.withOpacity(0.9),
-                                ),
-                                keyboardType: TextInputType.emailAddress,
-                                validator: (v) => (v == null || v.isEmpty)
-                                    ? 'Enter email'
-                                    : null,
-                              ),
-                              const SizedBox(height: 16),
-                              Text('Password',
-                                  style: theme.textTheme.titleMedium),
-                              const SizedBox(height: 8),
-                              TextFormField(
-                                controller: _passwordController,
-                                decoration: InputDecoration(
-                                  hintText: 'Enter password',
-                                  prefixIcon: const Icon(Icons.lock_outline),
-                                  suffixIcon: const Icon(Icons.remove_red_eye),
-                                  border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                      borderSide: BorderSide.none),
-                                  filled: true,
-                                  fillColor:
-                                      theme.cardTheme.color?.withOpacity(0.9),
-                                ),
-                                obscureText: true,
-                                validator: (v) => (v == null || v.isEmpty)
-                                    ? 'Enter password'
-                                    : null,
-                              ),
-                              const SizedBox(height: 20),
-                              SizedBox(
-                                height: 52,
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: primary,
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(14)),
-                                    elevation: 6,
-                                  ),
-                                  onPressed: _loading ? null : _login,
-                                  child: _loading
-                                      ? const SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                              color: Colors.white,
-                                              strokeWidth: 2))
-                                      : const Text('Sign In',
-                                          style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w700)),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Row(children: const [
-                                Expanded(child: Divider()),
-                                Padding(
-                                    padding:
-                                        EdgeInsets.symmetric(horizontal: 8.0),
-                                    child: Text('or')),
-                                Expanded(child: Divider())
-                              ]),
-                              const SizedBox(height: 12),
-                              SizedBox(
-                                height: 50,
-                                child: OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(14)),
-                                    side: BorderSide(
-                                        color: primary.withOpacity(0.2)),
-                                  ),
-                                  onPressed: () {},
-                                  icon: const Text('G',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.black)),
-                                  label: const Text('Continue with Google',
-                                      style: TextStyle(color: Colors.black)),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Center(
-                                child: TextButton(
-                                  onPressed: () {},
-                                  child: Text("Don't have an account? Sign up",
-                                      style: theme.textTheme.bodyMedium),
-                                ),
-                              )
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

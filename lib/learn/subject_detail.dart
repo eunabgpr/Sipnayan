@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
-// Only import what this screen needs
-import '../quizzes.dart';
+
+import 'question_screen.dart';
 
 class SubjectDetailScreen extends StatefulWidget {
   const SubjectDetailScreen({
     super.key,
+    required this.studentId,
+    required this.token,
     required this.subject,
     required this.topics,
     required this.gradientColors,
   });
 
+  final int studentId;
+  final String token;
   final String subject;
   final List<String> topics;
   final List<Color> gradientColors;
@@ -19,9 +23,25 @@ class SubjectDetailScreen extends StatefulWidget {
 }
 
 class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
-  int selectedIndex = 1; // Learn tab
   String? selectedTopic;
   String selectedDifficulty = 'Easy';
+
+  void _startPractice() {
+    if (selectedTopic == null) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => QuestionScreen(
+          studentId: widget.studentId,
+          token: widget.token,
+          subject: widget.subject,
+          topic: selectedTopic!,
+          difficulty: selectedDifficulty,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,15 +53,21 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+              padding: const EdgeInsets.fromLTRB(
+                20,
+                24,
+                20,
+                20,
+              ),
               sliver: SliverToBoxAdapter(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
+                    constraints: const BoxConstraints(
+                      maxWidth: 520,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Title
                         Text(
                           widget.subject,
                           style: theme.textTheme.headlineLarge?.copyWith(
@@ -57,11 +83,12 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        // Breadcrumb
                         Row(
                           children: [
                             GestureDetector(
-                              onTap: () => Navigator.pop(context),
+                              onTap: () {
+                                Navigator.pop(context);
+                              },
                               child: Text(
                                 'All Subjects',
                                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -77,42 +104,45 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                               color: Colors.grey[400],
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              widget.subject,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: const Color(0xFF1F1F1F),
-                                fontWeight: FontWeight.w600,
+                            Expanded(
+                              child: Text(
+                                widget.subject,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: const Color(0xFF1F1F1F),
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 20),
-                        // Stats Card
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                            border: Border.all(
+                              color: const Color(0xFFE5E7EB),
+                            ),
                           ),
-                          child: Column(
+                          child: const Column(
                             children: [
                               _StatRow(
                                 label: 'Questions solved',
                                 value: '0',
-                                valueColor: const Color(0xFFD97706),
+                                valueColor: Color(0xFFD97706),
                               ),
-                              const SizedBox(height: 12),
+                              SizedBox(height: 12),
                               _StatRow(
                                 label: 'Correct answers',
                                 value: '0',
-                                valueColor: const Color(0xFF22C55E),
+                                valueColor: Color(0xFF22C55E),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 24),
-                        // Pick a Topic
                         Text(
                           'Pick a Topic',
                           style: theme.textTheme.titleLarge?.copyWith(
@@ -126,6 +156,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                           runSpacing: 10,
                           children: widget.topics.map((topic) {
                             final isSelected = selectedTopic == topic;
+
                             return GestureDetector(
                               onTap: () {
                                 setState(() {
@@ -145,7 +176,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                                   border: Border.all(
                                     color: isSelected
                                         ? widget.gradientColors.first
-                                        : const Color(0xFFE5E7EB),
+                                        : const Color(
+                                            0xFFE5E7EB,
+                                          ),
                                   ),
                                 ),
                                 child: Text(
@@ -153,7 +186,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     color: isSelected
                                         ? Colors.white
-                                        : const Color(0xFF374151),
+                                        : const Color(
+                                            0xFF374151,
+                                          ),
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -162,7 +197,6 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                           }).toList(),
                         ),
                         const SizedBox(height: 24),
-                        // Difficulty
                         Text(
                           'Difficulty',
                           style: theme.textTheme.titleLarge?.copyWith(
@@ -171,7 +205,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Row(
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
                           children: [
                             _DifficultyButton(
                               label: 'Easy',
@@ -183,7 +219,6 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                                 });
                               },
                             ),
-                            const SizedBox(width: 12),
                             _DifficultyButton(
                               label: 'Medium',
                               isSelected: selectedDifficulty == 'Medium',
@@ -194,7 +229,6 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                                 });
                               },
                             ),
-                            const SizedBox(width: 12),
                             _DifficultyButton(
                               label: 'Hard',
                               isSelected: selectedDifficulty == 'Hard',
@@ -208,29 +242,27 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                           ],
                         ),
                         const SizedBox(height: 32),
-                        // Start Button
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
-                            onPressed: selectedTopic != null
-                                ? () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            const QuizzesScreen(),
-                                      ),
-                                    );
-                                  }
-                                : null,
+                            onPressed:
+                                selectedTopic != null ? _startPractice : null,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: selectedTopic != null
                                   ? widget.gradientColors.first
-                                  : const Color(0xFFE5E7EB),
+                                  : const Color(
+                                      0xFFE5E7EB,
+                                    ),
                               foregroundColor: selectedTopic != null
                                   ? Colors.white
-                                  : const Color(0xFF9CA3AF),
-                              padding: const EdgeInsets.symmetric(vertical: 18),
+                                  : const Color(
+                                      0xFF9CA3AF,
+                                    ),
+                              disabledBackgroundColor: const Color(0xFFE5E7EB),
+                              disabledForegroundColor: const Color(0xFF9CA3AF),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 18,
+                              ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
@@ -257,7 +289,6 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
           ],
         ),
       ),
-      // Bottom navigation handled by NavigationPage
     );
   }
 }
@@ -276,6 +307,7 @@ class _StatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -313,10 +345,14 @@ class _DifficultyButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: 14,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? color : Colors.white,
           borderRadius: BorderRadius.circular(12),
@@ -335,5 +371,3 @@ class _DifficultyButton extends StatelessWidget {
     );
   }
 }
-
-// Bottom nav moved to lib/widgets/bottom_nav.dart

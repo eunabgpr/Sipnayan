@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
+
 import 'subject_detail.dart';
 
 class GeometryScreen extends StatelessWidget {
-  const GeometryScreen({super.key});
+  const GeometryScreen({
+    super.key,
+    required this.studentId,
+    required this.token,
+  });
+
+  final int studentId;
+  final String token;
 
   static const topics = [
     'Basic Shapes',
@@ -20,7 +28,9 @@ class GeometryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SubjectDetailScreen(
+    return SubjectDetailScreen(
+      studentId: studentId,
+      token: token,
       subject: 'Geometry',
       topics: topics,
       gradientColors: gradientColors,

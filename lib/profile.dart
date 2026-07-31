@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'theme_controller.dart';
+import 'screens/login.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -235,8 +236,47 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 18),
                   Center(
                     child: OutlinedButton.icon(
-                      onPressed: () {
-                        // TODO: implement sign-out
+                      onPressed: () async {
+                        final shouldSignOut = await showDialog<bool>(
+                          context: context,
+                          builder: (context) {
+                            return AlertDialog(
+                              title: const Text('Sign Out'),
+                              content: const Text(
+                                'Are you sure you want to sign out?',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(context, false);
+                                  },
+                                  child: const Text('Cancel'),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(context, true);
+                                  },
+                                  child: const Text(
+                                    'Sign Out',
+                                    style: TextStyle(color: Color(0xFFEF4444)),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+
+                        if (shouldSignOut != true || !context.mounted) {
+                          return;
+                        }
+
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const LoginScreen(),
+                          ),
+                          (route) => false,
+                        );
                       },
                       icon: const Icon(Icons.logout, color: Color(0xFFEF4444)),
                       label: const Text('Sign Out',

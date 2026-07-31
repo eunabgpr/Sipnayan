@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
+
 import 'subject_detail.dart';
 
 class AlgebraScreen extends StatelessWidget {
-  const AlgebraScreen({super.key});
+  const AlgebraScreen({
+    super.key,
+    required this.studentId,
+    required this.token,
+  });
+
+  final int studentId;
+  final String token;
 
   static const topics = [
     'Variables & Expressions',
@@ -19,7 +27,9 @@ class AlgebraScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SubjectDetailScreen(
+    return SubjectDetailScreen(
+      studentId: studentId,
+      token: token,
       subject: 'Algebra',
       topics: topics,
       gradientColors: gradientColors,
