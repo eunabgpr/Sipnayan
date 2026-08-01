@@ -4,6 +4,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+const Color progressBackground = Color(0xFFFBFAF5);
+const Color progressSurface = Color(0xFFFFFFFF);
+const Color progressBorder = Color(0xFFE6E0D5);
+
+const Color progressPrimary = Color(0xFF245E68);
+const Color progressSecondary = Color(0xFFF2A11F);
+const Color progressRed = Color(0xFFB42335);
+
+const Color progressText = Color(0xFF171717);
+const Color progressMutedText = Color(0xFF6F6B68);
+const Color progressSoftBackground = Color(0xFFF3EFE7);
+
 class ProgressScreen extends StatefulWidget {
   final String token;
 
@@ -32,7 +44,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
       return 'http://localhost:3000';
     }
 
-    // Android emulator
     return 'http://10.0.2.2:3000';
   }
 
@@ -65,37 +76,23 @@ class _ProgressScreenState extends State<ProgressScreen> {
         final message =
             decodedBody is Map<String, dynamic> ? decodedBody['message'] : null;
 
-        throw Exception(message ?? 'Unable to load progress.');
+        throw Exception(
+          message ?? 'Unable to load progress.',
+        );
       }
 
       if (decodedBody is! Map<String, dynamic>) {
-        throw Exception('Invalid progress response.');
+        throw Exception(
+          'Invalid progress response.',
+        );
       }
-
-      /*
-       * This allows the screen to work with either:
-       *
-       * {
-       *   "current_level": 1,
-       *   "total_exp": 20,
-       *   "total_practice_completed": 2
-       * }
-       *
-       * or:
-       *
-       * {
-       *   "progress": {
-       *     "current_level": 1,
-       *     "total_exp": 20
-       *   }
-       * }
-       */
 
       final Map<String, dynamic> progressData;
 
-      if (decodedBody['progress'] is Map<String, dynamic>) {
-        progressData =
-            Map<String, dynamic>.from(decodedBody['progress'] as Map);
+      if (decodedBody['progress'] is Map) {
+        progressData = Map<String, dynamic>.from(
+          decodedBody['progress'] as Map,
+        );
       } else {
         progressData = decodedBody;
       }
@@ -107,15 +104,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
       if (!mounted) return;
 
       setState(() {
-        _totalExp = _toInt(progressData['total_exp']);
+        _totalExp = _toInt(
+          progressData['total_exp'],
+        );
+
         _currentLevel = _toInt(
           progressData['current_level'],
           defaultValue: 1,
         );
-        _totalPracticeCompleted =
-            _toInt(progressData['total_practice_completed']);
-        _totalQuizzesCompleted =
-            _toInt(progressData['total_quizzes_completed']);
+
+        _totalPracticeCompleted = _toInt(
+          progressData['total_practice_completed'],
+        );
+
+        _totalQuizzesCompleted = _toInt(
+          progressData['total_quizzes_completed'],
+        );
 
         _subjects = subjects;
         _isLoading = false;
@@ -125,6 +129,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
       setState(() {
         _errorMessage = error.toString().replaceFirst('Exception: ', '');
+
         _isLoading = false;
       });
     }
@@ -137,15 +142,20 @@ class _ProgressScreenState extends State<ProgressScreen> {
     if (value is int) return value;
     if (value is num) return value.toInt();
 
-    return int.tryParse(value?.toString() ?? '') ?? defaultValue;
+    return int.tryParse(
+          value?.toString() ?? '',
+        ) ??
+        defaultValue;
   }
 
-  List<_SubjectProgress> _parseSubjects(dynamic rawSubjects) {
+  List<_SubjectProgress> _parseSubjects(
+    dynamic rawSubjects,
+  ) {
     final defaultSubjects = <String, Color>{
-      'Arithmetic': const Color(0xFFF59E0B),
-      'Math Literacy': const Color(0xFF10B981),
-      'Geometry': const Color(0xFF3B82F6),
-      'Algebra': const Color(0xFFEC4899),
+      'Arithmetic': progressSecondary,
+      'Math Literacy': progressPrimary,
+      'Geometry': progressRed,
+      'Algebra': const Color(0xFF7C3AED),
     };
 
     if (rawSubjects is! List) {
@@ -168,6 +178,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       if (item is! Map) continue;
 
       final subjectData = Map<String, dynamic>.from(item);
+
       final name = subjectData['subject']?.toString() ??
           subjectData['name']?.toString() ??
           'Unknown';
@@ -175,7 +186,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       parsedSubjects.add(
         _SubjectProgress(
           name: name,
-          color: defaultSubjects[name] ?? const Color(0xFF7C3AED),
+          color: defaultSubjects[name] ?? progressPrimary,
           completed: _toInt(
             subjectData['completed'] ??
                 subjectData['correct_answers'] ??
@@ -215,32 +226,40 @@ class _ProgressScreenState extends State<ProgressScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F5FF),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _fetchProgress,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  20,
-                  24,
-                  20,
-                  20,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 520),
-                      child: _buildContent(),
+      backgroundColor: progressBackground,
+      body: Stack(
+        children: [
+          const _BackgroundGlow(),
+          SafeArea(
+            child: RefreshIndicator(
+              onRefresh: _fetchProgress,
+              color: progressPrimary,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      18,
+                      12,
+                      18,
+                      20,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: 520,
+                          ),
+                          child: _buildContent(),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -258,14 +277,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 'Your Progress',
                 style: theme.textTheme.headlineLarge?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF111827),
+                  color: progressText,
                 ),
               ),
             ),
             IconButton(
               tooltip: 'Refresh progress',
               onPressed: _isLoading ? null : _fetchProgress,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(
+                Icons.refresh_rounded,
+                color: progressPrimary,
+              ),
             ),
           ],
         ),
@@ -278,28 +300,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
             onRetry: _fetchProgress,
           )
         else ...[
-          _buildOverallPerformanceCard(theme),
-          const SizedBox(height: 22),
-          _buildLevelProgressCard(theme),
+          _buildOverallPerformanceCard(),
+          const SizedBox(height: 16),
+          _buildLevelProgressCard(),
           const SizedBox(height: 22),
           Text(
             'By Subject',
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF111827),
+              color: progressText,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             'Your recorded performance for each subject.',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: const Color(0xFF6B7280),
+              color: progressMutedText,
             ),
           ),
           const SizedBox(height: 12),
           for (final subject in _subjects) ...[
-            _SubjectProgressCard(subject: subject),
-            const SizedBox(height: 14),
+            _SubjectProgressCard(
+              subject: subject,
+            ),
+            const SizedBox(height: 12),
           ],
         ],
         const SizedBox(height: 56),
@@ -307,36 +331,26 @@ class _ProgressScreenState extends State<ProgressScreen> {
     );
   }
 
-  Widget _buildOverallPerformanceCard(ThemeData theme) {
+  Widget _buildOverallPerformanceCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF7C3AED),
-            Color(0xFF6D28D9),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        color: progressSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: progressBorder,
         ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF6D28D9).withOpacity(0.24),
-            blurRadius: 20,
-            offset: const Offset(0, 12),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'Overall Performance',
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: Colors.white.withOpacity(0.92),
-              fontWeight: FontWeight.w700,
+            style: TextStyle(
+              color: progressText,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 18),
@@ -346,13 +360,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 child: _PerformanceMetric(
                   value: '$_totalExp',
                   label: 'Total XP',
+                  color: progressPrimary,
                 ),
               ),
               const _VerticalDivider(),
               Expanded(
                 child: _PerformanceMetric(
                   value: '$_currentLevel',
-                  label: 'Current Level',
+                  label: 'Level',
+                  color: progressSecondary,
                 ),
               ),
               const _VerticalDivider(),
@@ -360,6 +376,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 child: _PerformanceMetric(
                   value: '$_totalPracticeCompleted',
                   label: 'Practices',
+                  color: progressRed,
                 ),
               ),
             ],
@@ -370,14 +387,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
               children: [
                 const Icon(
                   Icons.quiz_outlined,
-                  color: Colors.white,
+                  color: progressPrimary,
                   size: 18,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   '$_totalQuizzesCompleted quizzes completed',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withOpacity(0.85),
+                  style: const TextStyle(
+                    color: progressMutedText,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -389,29 +406,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
     );
   }
 
-  Widget _buildLevelProgressCard(ThemeData theme) {
+  Widget _buildLevelProgressCard() {
     const xpPerLevel = 100;
 
     final xpWithinLevel = _totalExp % xpPerLevel;
+
     final levelProgress = xpWithinLevel / xpPerLevel;
+
     final remainingXp = xpPerLevel - xpWithinLevel;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: progressSurface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: const Color(0xFFE4D9FF),
+          color: progressBorder,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -422,28 +434,29 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEDE9FE),
+                  color: progressSoftBackground,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
                   Icons.workspace_premium_rounded,
-                  color: Color(0xFF7C3AED),
+                  color: progressPrimary,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Level $_currentLevel',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: const Color(0xFF111827),
+                  style: const TextStyle(
+                    color: progressText,
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
               Text(
                 '$xpWithinLevel/$xpPerLevel XP',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF7C3AED),
+                style: const TextStyle(
+                  color: progressPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -454,18 +467,19 @@ class _ProgressScreenState extends State<ProgressScreen> {
             borderRadius: BorderRadius.circular(999),
             child: LinearProgressIndicator(
               value: levelProgress,
-              minHeight: 10,
-              backgroundColor: const Color(0xFFEDE7FF),
+              minHeight: 9,
+              backgroundColor: progressSoftBackground,
               valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFF7C3AED),
+                progressPrimary,
               ),
             ),
           ),
           const SizedBox(height: 10),
           Text(
             '$remainingXp XP needed for the next level',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: const Color(0xFF6B7280),
+            style: const TextStyle(
+              color: progressMutedText,
+              fontSize: 12,
             ),
           ),
         ],
@@ -499,8 +513,6 @@ class _SubjectProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     final progress = subject.total == 0
         ? 0.0
         : (subject.completed / subject.total).clamp(0.0, 1.0);
@@ -510,43 +522,40 @@ class _SubjectProgressCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        color: progressSurface,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFFE4D9FF),
+          color: progressBorder,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                Icons.circle,
-                size: 12,
-                color: subject.color,
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: subject.color,
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   subject.name,
-                  style: theme.textTheme.titleMedium?.copyWith(
+                  style: const TextStyle(
+                    color: progressText,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF111827),
                   ),
                 ),
               ),
               Text(
                 hasData ? '${(progress * 100).toStringAsFixed(0)}%' : 'No data',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: hasData ? subject.color : const Color(0xFF9CA3AF),
+                style: TextStyle(
+                  color: hasData ? subject.color : progressMutedText,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -558,7 +567,7 @@ class _SubjectProgressCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 8,
-              backgroundColor: const Color(0xFFEDE7FF),
+              backgroundColor: progressSoftBackground,
               valueColor: AlwaysStoppedAnimation<Color>(
                 subject.color,
               ),
@@ -572,14 +581,15 @@ class _SubjectProgressCard extends StatelessWidget {
                 size: 16,
                 color: subject.color,
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 5),
               Expanded(
                 child: Text(
                   hasData
                       ? '${subject.completed}/${subject.total} correct'
                       : 'No completed questions yet',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: const Color(0xFF6B7280),
+                  style: const TextStyle(
+                    color: progressMutedText,
+                    fontSize: 12,
                   ),
                 ),
               ),
@@ -592,8 +602,9 @@ class _SubjectProgressCard extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 '${subject.xp} XP',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF6B7280),
+                style: const TextStyle(
+                  color: progressMutedText,
+                  fontSize: 12,
                 ),
               ),
             ],
@@ -608,10 +619,12 @@ class _PerformanceMetric extends StatelessWidget {
   const _PerformanceMetric({
     required this.value,
     required this.label,
+    required this.color,
   });
 
   final String value;
   final String label;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -619,18 +632,20 @@ class _PerformanceMetric extends StatelessWidget {
       children: [
         Text(
           value,
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-              ),
+          style: TextStyle(
+            color: color,
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         const SizedBox(height: 4),
         Text(
           label,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Colors.white.withOpacity(0.8),
-              ),
+          style: const TextStyle(
+            color: progressMutedText,
+            fontSize: 12,
+          ),
         ),
       ],
     );
@@ -645,8 +660,10 @@ class _VerticalDivider extends StatelessWidget {
     return Container(
       width: 1,
       height: 46,
-      margin: const EdgeInsets.symmetric(horizontal: 8),
-      color: Colors.white.withOpacity(0.18),
+      margin: const EdgeInsets.symmetric(
+        horizontal: 8,
+      ),
+      color: progressBorder,
     );
   }
 }
@@ -660,7 +677,7 @@ class _LoadingState extends StatelessWidget {
       height: 320,
       child: Center(
         child: CircularProgressIndicator(
-          color: Color(0xFF7C3AED),
+          color: progressPrimary,
         ),
       ),
     );
@@ -682,10 +699,10 @@ class _ErrorState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: progressSurface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: const Color(0xFFFCA5A5),
+          color: const Color(0xFFF0CDD2),
         ),
       ),
       child: Column(
@@ -693,30 +710,108 @@ class _ErrorState extends StatelessWidget {
           const Icon(
             Icons.error_outline_rounded,
             size: 46,
-            color: Color(0xFFDC2626),
+            color: progressRed,
           ),
           const SizedBox(height: 12),
-          Text(
+          const Text(
             'Unable to load progress',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+            style: TextStyle(
+              color: progressText,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF6B7280),
-                ),
+            style: const TextStyle(
+              color: progressMutedText,
+            ),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: onRetry,
-            icon: const Icon(Icons.refresh_rounded),
+            style: FilledButton.styleFrom(
+              backgroundColor: progressPrimary,
+            ),
+            icon: const Icon(
+              Icons.refresh_rounded,
+            ),
             label: const Text('Try Again'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BackgroundGlow extends StatelessWidget {
+  const _BackgroundGlow();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Stack(
+        children: [
+          Positioned(
+            top: -70,
+            left: -60,
+            child: _GlowBlob(
+              color: progressPrimary.withOpacity(
+                0.10,
+              ),
+              size: 180,
+            ),
+          ),
+          Positioned(
+            top: 150,
+            right: -90,
+            child: _GlowBlob(
+              color: progressSecondary.withOpacity(
+                0.08,
+              ),
+              size: 220,
+            ),
+          ),
+          Positioned(
+            bottom: 180,
+            left: 10,
+            child: _GlowBlob(
+              color: progressRed.withOpacity(
+                0.06,
+              ),
+              size: 160,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GlowBlob extends StatelessWidget {
+  const _GlowBlob({
+    required this.color,
+    required this.size,
+  });
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [
+            color,
+            Colors.transparent,
+          ],
+        ),
       ),
     );
   }

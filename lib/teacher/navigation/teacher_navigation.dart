@@ -8,8 +8,8 @@ import '../screens/teacher_students.dart';
 
 class TeacherNavigation extends StatefulWidget {
   final String teacherName;
-  final int? classId;
   final String token;
+  final int? classId;
 
   const TeacherNavigation({
     super.key,
@@ -37,15 +37,24 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
         className: widget.classId == null
             ? 'No assigned class'
             : 'Assigned Class: ${widget.classId}',
+        token: widget.token,
+        classId: widget.classId,
       ),
       QuestionListScreen(
         token: widget.token,
         classId: widget.classId,
       ),
-      const TeacherStudents(),
-      const TeacherQuizzes(),
+      TeacherStudents(
+        token: widget.token,
+        classId: widget.classId,
+      ),
+      TeacherQuizzes(
+        token: widget.token,
+        classId: widget.classId,
+      ),
       TeacherProfile(
         teacherName: widget.teacherName,
+        token: widget.token,
       ),
     ];
   }
@@ -67,6 +76,8 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
         type: BottomNavigationBarType.fixed,
+        selectedItemColor: const Color(0xFF245E68),
+        unselectedItemColor: Colors.grey,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),

@@ -223,6 +223,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
+      backgroundColor: const Color(0xFFFBFAF5),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -382,14 +383,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF7C3AED),
-            Color(0xFF6D28D9),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: const Color(0xFF245E68),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -406,12 +400,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             height: 92,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                colors: [
-                  Color(0xFFFF8A4A),
-                  Color(0xFFFF5A5F),
-                ],
-              ),
+              color: const Color(0xFFF2A11F),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.12),
@@ -481,7 +470,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF5B21B6).withOpacity(0.12),
+              color: Colors.white.withOpacity(0.10),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -523,51 +512,87 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildAchievements(ThemeData theme) {
+    final achievements = [
+      {
+        'title': 'First Step!',
+        'description': 'Complete your first practice',
+        'icon': Icons.flag_rounded,
+      },
+      {
+        'title': 'Quick Learner',
+        'description': 'Answer 10 questions correctly',
+        'icon': Icons.bolt_rounded,
+      },
+      {
+        'title': 'Practice Pro',
+        'description': 'Complete 5 practice sessions',
+        'icon': Icons.school_rounded,
+      },
+      {
+        'title': 'Math Explorer',
+        'description': 'Try every subject',
+        'icon': Icons.explore_rounded,
+      },
+    ];
+
     return SizedBox(
-      height: 110,
+      height: 168,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: 4,
+        padding: const EdgeInsets.only(bottom: 4),
+        itemCount: achievements.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
+          final achievement = achievements[index];
+
           return Container(
-            width: 140,
-            padding: const EdgeInsets.all(12),
+            width: 156,
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(14),
+              color: const Color(0xFFFFFFFF),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: theme.colorScheme.outlineVariant,
+                color: const Color(0xFFE6E0D5),
               ),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 46,
+                  height: 46,
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(10),
+                    color: const Color(0xFFF3EFE7),
+                    borderRadius: BorderRadius.circular(13),
                   ),
                   child: Icon(
-                    Icons.star_border,
-                    color: theme.colorScheme.primary,
+                    achievement['icon'] as IconData,
+                    color: const Color(0xFF245E68),
+                    size: 24,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Text(
-                  'First Step!',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Answer your first question',
+                  achievement['title'] as String,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withOpacity(0.6),
+                  style: const TextStyle(
+                    color: Color(0xFF171717),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  achievement['description'] as String,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFF6F6B68),
+                    fontSize: 11,
+                    height: 1.3,
                   ),
                 ),
               ],

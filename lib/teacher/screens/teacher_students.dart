@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
 
 class TeacherStudents extends StatelessWidget {
-  const TeacherStudents({super.key});
+  final String token;
+  final int? classId;
+
+  const TeacherStudents({
+    super.key,
+    required this.token,
+    this.classId,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Students'),
+        title: const Text('Students'),
       ),
       body: Center(
-        child: Text('Student management will be added here.'),
+        child: Text(
+          classId == null ? 'No class assigned' : 'Assigned Class: $classId',
+        ),
       ),
     );
   }
