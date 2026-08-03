@@ -55,6 +55,7 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
       TeacherProfile(
         teacherName: widget.teacherName,
         token: widget.token,
+        classId: widget.classId,
       ),
     ];
   }
