@@ -13,17 +13,13 @@ class GeometryScreen extends StatelessWidget {
   final String token;
 
   static const topics = [
-    'Basic Shapes',
-    'Angles',
-    'Perimeter',
-    'Area',
-    'Volume',
-    'Coordinate Geometry',
+    'Properties of Trapezoids and Kites',
+    'Triangle Congruence, CPCTC, and Two-Column Proofs',
   ];
 
   static const gradientColors = [
-    Color(0xFF818CF8),
-    Color(0xFF6366F1),
+    Color(0xFF667EEA),
+    Color(0xFF764BA2),
   ];
 
   @override

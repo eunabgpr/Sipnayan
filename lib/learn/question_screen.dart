@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'result_screen.dart';
 import 'widgets/answer_tile.dart';
+import 'widgets/geometry_diagram.dart';
 
 class QuestionScreen extends StatefulWidget {
   final int studentId;
@@ -59,6 +60,34 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
   Map<String, dynamic> get currentQuestion {
     return questions[currentQuestionIndex];
+  }
+
+  Map<String, dynamic>? _diagramLabels() {
+    final raw = currentQuestion['diagram_labels'];
+
+    if (raw == null) {
+      return null;
+    }
+
+    if (raw is Map<String, dynamic>) {
+      return raw;
+    }
+
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+
+        if (decoded is Map) {
+          return Map<String, dynamic>.from(decoded);
+        }
+      } catch (_) {}
+    }
+
+    return null;
   }
 
   List<Map<String, String>> get currentChoices {
@@ -733,9 +762,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(
-                        24,
-                      ),
+                      borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withOpacity(0.06),
@@ -746,6 +773,17 @@ class _QuestionScreenState extends State<QuestionScreen> {
                     ),
                     child: Column(
                       children: [
+                        if (currentQuestion['diagram_type'] != null &&
+                            currentQuestion['diagram_type']
+                                .toString()
+                                .trim()
+                                .isNotEmpty) ...[
+                          GeometryDiagram(
+                            type: currentQuestion['diagram_type'].toString(),
+                            labels: _diagramLabels(),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                         const Text(
                           '+1 XP',
                           style: TextStyle(
@@ -758,7 +796,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
                           questionText,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 24,
+                            fontSize: 18,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
