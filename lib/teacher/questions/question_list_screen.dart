@@ -22,7 +22,7 @@ class QuestionListScreen extends StatefulWidget {
 
 class _QuestionListScreenState extends State<QuestionListScreen> {
   // Flutter Web:
-  final String baseUrl = 'http://localhost:3000';
+  final String baseUrl = 'https://sipnayan-backend-production.up.railway.app';
 
   // Android Emulator:
   // final String baseUrl = 'http://10.0.2.2:3000';

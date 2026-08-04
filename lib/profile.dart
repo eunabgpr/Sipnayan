@@ -36,7 +36,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   String get baseUrl {
     if (kIsWeb) {
-      return 'http://localhost:3000';
+      return 'https://sipnayan-backend-production.up.railway.app';
     }
 
     return 'http://10.0.2.2:3000';
