@@ -30,14 +30,24 @@ class _NavigationPageState extends State<NavigationPage> {
     super.initState();
 
     _pages = [
-      const DashboardScreen(),
+      DashboardScreen(
+        studentId: widget.studentId,
+        token: widget.token,
+      ),
       LearnScreen(
         studentId: widget.studentId,
         token: widget.token,
       ),
-      const QuizzesScreen(),
-      const ProgressScreen(),
-      const ProfileScreen(),
+      QuizzesScreen(
+        token: widget.token,
+      ),
+      ProgressScreen(
+        token: widget.token,
+      ),
+      ProfileScreen(
+        studentId: widget.studentId,
+        token: widget.token,
+      ),
     ];
   }
 

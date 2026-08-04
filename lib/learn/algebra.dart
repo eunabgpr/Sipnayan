@@ -12,15 +12,12 @@ class AlgebraScreen extends StatelessWidget {
   final int studentId;
   final String token;
 
-  static const topics = [
-    'Variables & Expressions',
-    'Linear Equations',
-    'Inequalities',
-    'Quadratics',
-    'Functions',
+  static const List<String> topics = [
+    'Quadratic Functions — Modeling, Graphing, and Transformations',
+    'Solving Quadratic Equations',
   ];
 
-  static const gradientColors = [
+  static const List<Color> gradientColors = [
     Color(0xFFC084FC),
     Color(0xFFA855F7),
   ];

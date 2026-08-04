@@ -1,6 +1,10 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
 import 'progress.dart';
-import 'profile.dart';
 
 const Color dashboardBackground = Color(0xFFFBFAF5);
 const Color dashboardSurface = Color(0xFFFFFFFF);
@@ -107,82 +111,253 @@ class _RankBadge extends StatelessWidget {
 }
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final int studentId;
+  final String token;
+
+  const DashboardScreen({
+    super.key,
+    required this.studentId,
+    required this.token,
+  });
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  int selectedIndex = 0;
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  String _fullName = 'Student';
+  int _currentLevel = 1;
+  int _totalXp = 0;
+  int _correctAnswers = 0;
+  double _accuracy = 0;
+
+  String get baseUrl {
+    if (kIsWeb) {
+      return 'http://localhost:3000';
+    }
+
+    return 'http://10.0.2.2:3000';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchDashboardData();
+  }
+
+  Future<void> _fetchDashboardData() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/practice/progress'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${widget.token}',
+        },
+      );
+
+      final decodedBody = jsonDecode(response.body);
+
+      if (response.statusCode != 200) {
+        throw Exception(
+          decodedBody['message'] ?? 'Failed to load dashboard data.',
+        );
+      }
+
+      final progress = Map<String, dynamic>.from(decodedBody['progress']);
+
+      if (!mounted) return;
+
+      setState(() {
+        _fullName = progress['full_name']?.toString() ?? 'Student';
+
+        _currentLevel = int.tryParse(
+              progress['current_level'].toString(),
+            ) ??
+            1;
+
+        _totalXp = int.tryParse(
+              progress['total_exp'].toString(),
+            ) ??
+            0;
+
+        _correctAnswers = int.tryParse(
+              progress['correct_answers'].toString(),
+            ) ??
+            0;
+
+        _accuracy = double.tryParse(
+              progress['accuracy'].toString(),
+            ) ??
+            0;
+
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
+      backgroundColor: dashboardBackground,
       body: Stack(
         children: [
           const _BackgroundGlow(),
           SafeArea(
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-                  sliver: SliverToBoxAdapter(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 520),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const _Header(),
-                            const SizedBox(height: 18),
-                            const _XpCard(),
-                            const SizedBox(height: 16),
-                            const _StatsRow(),
-                            const SizedBox(height: 16),
-                            const _DailyChallengeCard(),
-                            const SizedBox(height: 14),
-                            const _TipBanner(),
-                            const SizedBox(height: 18),
-                            const _LeaderboardSection(),
-                            const SizedBox(height: 18),
-                            Text('Quick Practice',
-                                style: theme.textTheme.headlineMedium),
-                            const SizedBox(height: 12),
-                            const _QuickPracticeGrid(),
-                            const SizedBox(height: 18),
-                            const SizedBox(height: 56),
-                          ],
+            child: RefreshIndicator(
+              onRefresh: _fetchDashboardData,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      18,
+                      12,
+                      18,
+                      18,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 520),
+                          child: _buildDashboardContent(theme),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
       ),
-      // Bottom navigation handled by NavigationPage
+    );
+  }
+
+  Widget _buildDashboardContent(ThemeData theme) {
+    if (_isLoading) {
+      return const SizedBox(
+        height: 500,
+        child: Center(
+          child: CircularProgressIndicator(
+            color: dashboardPrimary,
+          ),
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return SizedBox(
+        height: 500,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 46,
+                color: dashboardRed,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _errorMessage!,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: _fetchDashboardData,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Try Again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Header(
+          fullName: _fullName,
+          currentLevel: _currentLevel,
+        ),
+        const SizedBox(height: 18),
+        _XpCard(
+          token: widget.token,
+          totalXp: _totalXp,
+          currentLevel: _currentLevel,
+        ),
+        const SizedBox(height: 16),
+        _StatsRow(
+          correctAnswers: _correctAnswers,
+          accuracy: _accuracy,
+        ),
+        const SizedBox(height: 16),
+        const _DailyChallengeCard(),
+        const SizedBox(height: 14),
+        const _TipBanner(),
+        const SizedBox(height: 18),
+        const _LeaderboardSection(),
+        const SizedBox(height: 18),
+        Text(
+          'Quick Practice',
+          style: theme.textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 12),
+        const _QuickPracticeGrid(),
+        const SizedBox(height: 74),
+      ],
     );
   }
 }
 
 class _Header extends StatelessWidget {
-  const _Header();
+  final String fullName;
+  final int currentLevel;
+
+  const _Header({
+    required this.fullName,
+    required this.currentLevel,
+  });
+
+  String get firstName {
+    final trimmedName = fullName.trim();
+
+    if (trimmedName.isEmpty) {
+      return 'Student';
+    }
+
+    return trimmedName.split(' ').first;
+  }
 
   @override
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 'Kumusta,',
                 style: TextStyle(
                   color: dashboardPrimary,
@@ -190,10 +365,10 @@ class _Header extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                'Alice',
-                style: TextStyle(
+                firstName,
+                style: const TextStyle(
                   color: dashboardText,
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
@@ -215,9 +390,9 @@ class _Header extends StatelessWidget {
               color: dashboardBorder,
             ),
           ),
-          child: const Text(
-            'Lv.1',
-            style: TextStyle(
+          child: Text(
+            'Lv.$currentLevel',
+            style: const TextStyle(
               color: dashboardPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w800,
@@ -230,7 +405,15 @@ class _Header extends StatelessWidget {
 }
 
 class _XpCard extends StatelessWidget {
-  const _XpCard();
+  final String token;
+  final int totalXp;
+  final int currentLevel;
+
+  const _XpCard({
+    required this.token,
+    required this.totalXp,
+    required this.currentLevel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +423,9 @@ class _XpCard extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => const ProgressScreen(),
+            builder: (_) => ProgressScreen(
+              token: token,
+            ),
           ),
         );
       },
@@ -259,7 +444,7 @@ class _XpCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -272,7 +457,7 @@ class _XpCard extends StatelessWidget {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        '0',
+                        '$totalXp',
                         style: TextStyle(
                           color: dashboardPrimary,
                           fontSize: 34,
@@ -326,8 +511,8 @@ class _XpCard extends StatelessWidget {
             const SizedBox(height: 18),
             ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: const LinearProgressIndicator(
-                value: 0,
+              child: LinearProgressIndicator(
+                value: (totalXp % 100) / 100,
                 minHeight: 8,
                 backgroundColor: dashboardSoftBackground,
                 valueColor: AlwaysStoppedAnimation<Color>(
@@ -336,10 +521,10 @@ class _XpCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const Align(
+            Align(
               alignment: Alignment.centerRight,
               child: Text(
-                '100 XP to Lv.2',
+                '${100 - (totalXp % 100)} XP to Lv.${currentLevel + 1}',
                 style: TextStyle(
                   color: dashboardMutedText,
                   fontSize: 12,
@@ -354,18 +539,23 @@ class _XpCard extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow();
+  final int correctAnswers;
+  final double accuracy;
+  const _StatsRow({
+    required this.correctAnswers,
+    required this.accuracy,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: [
         Expanded(
           child: _StatCard(
             icon: Icons.check_circle_rounded,
             iconColor: dashboardPrimary,
             iconBg: Colors.transparent,
-            value: '0',
+            value: '$correctAnswers',
             label: 'Correct',
           ),
         ),
@@ -375,7 +565,7 @@ class _StatsRow extends StatelessWidget {
             icon: Icons.bar_chart_rounded,
             iconColor: dashboardSecondary,
             iconBg: Colors.transparent,
-            value: '0%',
+            value: '${accuracy.toStringAsFixed(0)}%',
             label: 'Accuracy',
           ),
         ),

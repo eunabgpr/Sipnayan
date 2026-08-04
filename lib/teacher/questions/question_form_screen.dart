@@ -144,8 +144,12 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
       }
 
       final uri = _isEditing
-          ? Uri.parse('$baseUrl/api/practice/questions/$questionId')
-          : Uri.parse('$baseUrl/api/practice/questions');
+          ? Uri.parse(
+              '$baseUrl/api/practice-questions/$questionId',
+            )
+          : Uri.parse(
+              '$baseUrl/api/practice-questions',
+            );
 
       final requestBody = jsonEncode({
         'class_id': widget.classId,

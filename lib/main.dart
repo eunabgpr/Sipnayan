@@ -71,7 +71,7 @@ class SipnayanAppState extends State<SipnayanApp> {
       builder: (context, mode, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'SIPNAYAN',
+          title: 'XLNS',
           themeMode: mode,
           theme: _buildTheme(
             lightScheme,

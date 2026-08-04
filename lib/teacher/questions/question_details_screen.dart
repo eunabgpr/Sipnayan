@@ -77,7 +77,9 @@ class _QuestionDetailsScreenState extends State<QuestionDetailsScreen> {
 
     try {
       final response = await http.delete(
-        Uri.parse('$baseUrl/api/practice/questions/$questionId'),
+        Uri.parse(
+          '$baseUrl/api/practice-questions/$questionId',
+        ),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ${widget.token}',
