@@ -38,7 +38,9 @@ class _NavigationPageState extends State<NavigationPage> {
         studentId: widget.studentId,
         token: widget.token,
       ),
-      const QuizzesScreen(),
+      QuizzesScreen(
+        token: widget.token,
+      ),
       ProgressScreen(
         token: widget.token,
       ),
