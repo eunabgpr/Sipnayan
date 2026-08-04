@@ -361,6 +361,7 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'teacher_quiz_questions_${widget.quizId}',
         backgroundColor: questionPrimary,
         foregroundColor: Colors.white,
         onPressed: () {
@@ -741,6 +742,20 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
     });
   }
 
+  MediaType _getImageMediaType(String filename) {
+    final lowerName = filename.toLowerCase();
+
+    if (lowerName.endsWith('.png')) {
+      return MediaType('image', 'png');
+    }
+
+    if (lowerName.endsWith('.webp')) {
+      return MediaType('image', 'webp');
+    }
+
+    return MediaType('image', 'jpeg');
+  }
+
   Future<void> _saveQuestion() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -791,6 +806,9 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
             'image',
             _selectedImageBytes!,
             filename: _selectedImage!.name,
+            contentType: _getImageMediaType(
+              _selectedImage!.name,
+            ),
           ),
         );
       }
@@ -799,16 +817,14 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
 
       final response = await http.Response.fromStream(streamedResponse);
 
-      print("STATUS: ${response.statusCode}");
-      print("BODY:");
-      print(response.body);
-
       dynamic decodedBody;
 
-      try {
-        decodedBody = jsonDecode(response.body);
-      } catch (_) {
-        decodedBody = null;
+      if (response.body.isNotEmpty) {
+        try {
+          decodedBody = jsonDecode(response.body);
+        } catch (_) {
+          decodedBody = null;
+        }
       }
 
       final expectedStatus = isEditing ? 200 : 201;
@@ -820,9 +836,14 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
         final backendError =
             decodedBody is Map<String, dynamic> ? decodedBody['error'] : null;
 
+        final fallbackMessage = response.body.trim().isEmpty
+            ? 'Unable to save question.'
+            : 'Server returned an invalid response. '
+                'Status: ${response.statusCode}.';
+
         throw Exception(
           backendError == null
-              ? message ?? 'Unable to save question.'
+              ? message ?? fallbackMessage
               : '${message ?? 'Unable to save question.'}\n$backendError',
         );
       }
