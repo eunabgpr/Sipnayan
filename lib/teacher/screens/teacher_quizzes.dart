@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'teacher_quiz_questions.dart';
+import '/teacher/teacher_quiz_submissions.dart';
 
 const Color quizBackground = Color(0xFFFBFAF5);
 const Color quizSurface = Color(0xFFFFFFFF);
@@ -57,6 +58,7 @@ class _TeacherQuizzesState extends State<TeacherQuizzes> {
 
     return _quizzes.where((quiz) {
       return quiz.title.toLowerCase().contains(query) ||
+          quiz.subject.toLowerCase().contains(query) ||
           quiz.topic.toLowerCase().contains(query) ||
           quiz.difficulty.toLowerCase().contains(query) ||
           quiz.className.toLowerCase().contains(query);
@@ -132,7 +134,8 @@ class _TeacherQuizzesState extends State<TeacherQuizzes> {
           quizId: _toInt(data['quiz_id']),
           title: data['title']?.toString() ?? 'Untitled Quiz',
           description: data['description']?.toString() ?? '',
-          topic: data['topic']?.toString() ?? 'Unknown',
+          subject: data['subject']?.toString() ?? 'Arithmetic',
+          topic: data['topic']?.toString() ?? 'Basic Operations',
           difficulty: data['difficulty']?.toString() ?? 'Easy',
           classId: data['class_id'] == null ? null : _toInt(data['class_id']),
           className: data['class_name']?.toString() ?? 'All Classes',
@@ -467,6 +470,21 @@ class _TeacherQuizzesState extends State<TeacherQuizzes> {
                       token: widget.token,
                       quizId: quiz.quizId,
                       quizTitle: quiz.title,
+                      subject: quiz.subject,
+                      topic: quiz.topic,
+                      difficulty: quiz.difficulty,
+                    ),
+                  ),
+                );
+              },
+              onViewSubmissions: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => TeacherQuizSubmissionsScreen(
+                      token: widget.token,
+                      quizId: quiz.quizId,
+                      quizTitle: quiz.title,
                     ),
                   ),
                 );
@@ -590,6 +608,46 @@ class _QuizFormScreenState extends State<_QuizFormScreen> {
   late final TextEditingController _descriptionController;
   late final TextEditingController _timeLimitController;
 
+  final Map<String, List<String>> _subjectTopics = {
+    'Arithmetic': [
+      'Basic Operations',
+      'Fractions',
+      'Decimals',
+      'Ratios',
+      'Percentages',
+    ],
+    'Geometry': [
+      'Basic Shapes',
+      'Lines and Angles',
+      'Triangles',
+      'Triangle Congruence',
+      'Properties of Trapezoids and Kites',
+      'Perimeter',
+      'Area',
+      'Volume',
+      'Coordinate Geometry',
+    ],
+    'Algebra': [
+      'Variables and Expressions',
+      'Linear Equations',
+      'Inequalities',
+      'Polynomials',
+      'Factoring',
+      'Quadratic Equations',
+      'Quadratic Functions',
+      'Functions',
+    ],
+    'Math Literacy': [
+      'Money and Finance',
+      'Graphs and Charts',
+      'Measurement',
+      'Data Interpretation',
+      'Time and Schedules',
+      'Word Problems',
+    ],
+  };
+
+  String _subject = 'Arithmetic';
   String _topic = 'Basic Operations';
   String _difficulty = 'Easy';
 
@@ -625,7 +683,17 @@ class _QuizFormScreenState extends State<_QuizFormScreen> {
       text: quiz?.timeLimitMinutes?.toString() ?? '15',
     );
 
-    _topic = quiz?.topic ?? 'Basic Operations';
+    _subject = quiz?.subject ?? 'Arithmetic';
+
+    final availableTopics =
+        _subjectTopics[_subject] ?? _subjectTopics['Arithmetic']!;
+
+    final savedTopic = quiz?.topic;
+
+    _topic = savedTopic != null && availableTopics.contains(savedTopic)
+        ? savedTopic
+        : availableTopics.first;
+
     _difficulty = quiz?.difficulty ?? 'Easy';
     _allowRetake = quiz?.allowRetake ?? true;
     _isActive = quiz?.isActive ?? true;
@@ -652,6 +720,7 @@ class _QuizFormScreenState extends State<_QuizFormScreen> {
       final body = {
         'title': _titleController.text.trim(),
         'description': _descriptionController.text.trim(),
+        'subject': _subject,
         'topic': _topic,
         'difficulty': _difficulty,
         'class_id': widget.quiz?.classId ?? widget.classId,
@@ -781,6 +850,35 @@ class _QuizFormScreenState extends State<_QuizFormScreen> {
                     ),
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(
+                      value: _subject,
+                      decoration: const InputDecoration(
+                        labelText: 'Subject',
+                        prefixIcon: Icon(
+                          Icons.school_outlined,
+                        ),
+                      ),
+                      items: _subjectTopics.keys.map(
+                        (subject) {
+                          return DropdownMenuItem<String>(
+                            value: subject,
+                            child: Text(subject),
+                          );
+                        },
+                      ).toList(),
+                      onChanged: (value) {
+                        if (value == null) {
+                          return;
+                        }
+
+                        setState(() {
+                          _subject = value;
+                          _topic = _subjectTopics[value]!.first;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
                       value: _topic,
                       decoration: const InputDecoration(
                         labelText: 'Topic',
@@ -788,50 +886,21 @@ class _QuizFormScreenState extends State<_QuizFormScreen> {
                           Icons.menu_book_rounded,
                         ),
                       ),
-                      items: const [
-                        'Basic Operations',
-                        'Fractions',
-                        'Decimals',
-                        'Ratios',
-                        'Percentages',
-                      ].map((topic) {
-                        return DropdownMenuItem(
-                          value: topic,
-                          child: Text(topic),
-                        );
-                      }).toList(),
+                      items: _subjectTopics[_subject]!.map(
+                        (topic) {
+                          return DropdownMenuItem<String>(
+                            value: topic,
+                            child: Text(topic),
+                          );
+                        },
+                      ).toList(),
                       onChanged: (value) {
-                        if (value == null) return;
+                        if (value == null) {
+                          return;
+                        }
 
                         setState(() {
                           _topic = value;
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    DropdownButtonFormField<String>(
-                      value: _difficulty,
-                      decoration: const InputDecoration(
-                        labelText: 'Difficulty',
-                        prefixIcon: Icon(
-                          Icons.speed_rounded,
-                        ),
-                      ),
-                      items: const [
-                        'Easy',
-                        'Medium',
-                        'Hard',
-                      ].map((difficulty) {
-                        return DropdownMenuItem(
-                          value: difficulty,
-                          child: Text(difficulty),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        if (value == null) return;
-
-                        setState(() {
-                          _difficulty = value;
                         });
                       },
                     ),
@@ -926,6 +995,7 @@ class _TeacherQuiz {
   final int quizId;
   final String title;
   final String description;
+  final String subject;
   final String topic;
   final String difficulty;
   final int? classId;
@@ -940,6 +1010,7 @@ class _TeacherQuiz {
     required this.quizId,
     required this.title,
     required this.description,
+    required this.subject,
     required this.topic,
     required this.difficulty,
     required this.classId,
@@ -958,6 +1029,7 @@ class _QuizCard extends StatelessWidget {
   final VoidCallback onToggleStatus;
   final VoidCallback onDelete;
   final VoidCallback onManageQuestions;
+  final VoidCallback onViewSubmissions;
 
   const _QuizCard({
     required this.quiz,
@@ -965,6 +1037,7 @@ class _QuizCard extends StatelessWidget {
     required this.onToggleStatus,
     required this.onDelete,
     required this.onManageQuestions,
+    required this.onViewSubmissions,
   });
 
   @override
@@ -1011,7 +1084,7 @@ class _QuizCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      '${quiz.topic} • ${quiz.difficulty}',
+                      '${quiz.subject} • ${quiz.topic} • ${quiz.difficulty}',
                       style: const TextStyle(
                         color: quizMuted,
                         fontSize: 12,
@@ -1106,16 +1179,50 @@ class _QuizCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: onManageQuestions,
-              style: FilledButton.styleFrom(
-                backgroundColor: quizPrimary,
+          Column(
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onManageQuestions,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: quizPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                    ),
+                  ),
+                  icon: const Icon(
+                    Icons.menu_book_rounded,
+                  ),
+                  label: const Text(
+                    'Manage Questions',
+                  ),
+                ),
               ),
-              icon: const Icon(Icons.menu_book_rounded),
-              label: const Text("Manage Questions"),
-            ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: onViewSubmissions,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: quizPrimary,
+                    side: const BorderSide(
+                      color: quizPrimary,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                    ),
+                  ),
+                  icon: const Icon(
+                    Icons.assignment_turned_in_rounded,
+                  ),
+                  label: const Text(
+                    'View Student Answers',
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

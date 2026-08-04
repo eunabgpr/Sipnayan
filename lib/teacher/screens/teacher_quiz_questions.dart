@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
+import 'package:http_parser/http_parser.dart';
 
 const Color questionBackground = Color(0xFFFBFAF5);
 const Color questionSurface = Color(0xFFFFFFFF);
@@ -11,6 +14,7 @@ const Color questionBorder = Color(0xFFE6E0D5);
 const Color questionPrimary = Color(0xFF245E68);
 const Color questionSecondary = Color(0xFFF2A11F);
 const Color questionRed = Color(0xFFB42335);
+const Color questionGreen = Color(0xFF2D8B72);
 
 const Color questionText = Color(0xFF171717);
 const Color questionMuted = Color(0xFF6F6B68);
@@ -20,12 +24,18 @@ class TeacherQuizQuestions extends StatefulWidget {
   final String token;
   final int quizId;
   final String quizTitle;
+  final String subject;
+  final String topic;
+  final String difficulty;
 
   const TeacherQuizQuestions({
     super.key,
     required this.token,
     required this.quizId,
     required this.quizTitle,
+    required this.subject,
+    required this.topic,
+    required this.difficulty,
   });
 
   @override
@@ -53,7 +63,9 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
   }
 
   Future<void> _fetchQuestions() async {
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
 
     setState(() {
       _isLoading = true;
@@ -72,7 +84,9 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
         },
       );
 
-      final dynamic decodedBody = jsonDecode(response.body);
+      final dynamic decodedBody = response.body.isNotEmpty
+          ? jsonDecode(response.body)
+          : <String, dynamic>{};
 
       if (response.statusCode != 200) {
         final message =
@@ -89,7 +103,7 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
         );
       }
 
-      final rawQuestions = decodedBody['questions'];
+      final dynamic rawQuestions = decodedBody['questions'];
 
       if (rawQuestions is! List) {
         throw Exception(
@@ -107,12 +121,19 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
           quizId: _toInt(
             data['quiz_id'],
           ),
+          subject: data['subject']?.toString() ?? widget.subject,
+          topic: data['topic']?.toString() ?? widget.topic,
+          difficulty: data['difficulty']?.toString() ?? widget.difficulty,
           questionText: data['question_text']?.toString() ?? '',
+          imageUrl: _cleanNullableString(
+            data['image_url'],
+          ),
           optionA: data['option_a']?.toString() ?? '',
           optionB: data['option_b']?.toString() ?? '',
           optionC: data['option_c']?.toString() ?? '',
           optionD: data['option_d']?.toString() ?? '',
-          correctAnswer: data['correct_answer']?.toString() ?? 'A',
+          correctAnswer:
+              data['correct_answer']?.toString().toUpperCase() ?? 'A',
           hint: data['hint']?.toString() ?? '',
           explanation: data['explanation']?.toString() ?? '',
           expReward: _toInt(
@@ -122,17 +143,24 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
         );
       }).toList();
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       setState(() {
         _questions = questions;
         _isLoading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       setState(() {
-        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+        _errorMessage = error.toString().replaceFirst(
+              'Exception: ',
+              '',
+            );
 
         _isLoading = false;
       });
@@ -143,13 +171,26 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
     dynamic value, {
     int defaultValue = 0,
   }) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
+    if (value is int) {
+      return value;
+    }
+
+    if (value is num) {
+      return value.toInt();
+    }
 
     return int.tryParse(
           value?.toString() ?? '',
         ) ??
         defaultValue;
+  }
+
+  String? _cleanNullableString(
+    dynamic value,
+  ) {
+    final text = value?.toString().trim() ?? '';
+
+    return text.isEmpty ? null : text;
   }
 
   Future<void> _openQuestionForm({
@@ -161,6 +202,9 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
         builder: (_) => _QuizQuestionFormScreen(
           token: widget.token,
           quizId: widget.quizId,
+          subject: widget.subject,
+          topic: widget.topic,
+          difficulty: widget.difficulty,
           question: question,
         ),
       ),
@@ -211,7 +255,9 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
       },
     );
 
-    if (confirmed != true) return;
+    if (confirmed != true) {
+      return;
+    }
 
     try {
       final response = await http.delete(
@@ -226,7 +272,9 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
         },
       );
 
-      final dynamic decodedBody = jsonDecode(response.body);
+      final dynamic decodedBody = response.body.isNotEmpty
+          ? jsonDecode(response.body)
+          : <String, dynamic>{};
 
       if (response.statusCode != 200) {
         final message =
@@ -237,24 +285,33 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
         );
       }
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            decodedBody['message'] ?? 'Question deleted.',
+            decodedBody is Map<String, dynamic>
+                ? decodedBody['message'] ?? 'Question deleted.'
+                : 'Question deleted.',
           ),
         ),
       );
 
       await _fetchQuestions();
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            error.toString().replaceFirst('Exception: ', ''),
+            error.toString().replaceFirst(
+                  'Exception: ',
+                  '',
+                ),
           ),
         ),
       );
@@ -269,14 +326,28 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
         backgroundColor: questionBackground,
         surfaceTintColor: questionBackground,
         elevation: 0,
-        title: Text(
-          widget.quizTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: questionText,
-            fontWeight: FontWeight.w800,
-          ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.quizTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: questionText,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const Text(
+              'Manage Questions',
+              style: TextStyle(
+                color: questionMuted,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ),
         actions: [
           IconButton(
@@ -352,6 +423,8 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _buildClassificationCard(),
+        const SizedBox(height: 14),
         _buildSummaryCard(),
         const SizedBox(height: 20),
         Text(
@@ -371,6 +444,7 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
             _QuestionCard(
               number: index + 1,
               question: _questions[index],
+              baseUrl: baseUrl,
               onEdit: () {
                 _openQuestionForm(
                   question: _questions[index],
@@ -388,11 +462,51 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
     );
   }
 
+  Widget _buildClassificationCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: questionSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: questionBorder,
+        ),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _QuestionChip(
+            icon: Icons.school_outlined,
+            text: widget.subject,
+            color: questionPrimary,
+          ),
+          _QuestionChip(
+            icon: Icons.topic_outlined,
+            text: widget.topic,
+          ),
+          _QuestionChip(
+            icon: Icons.speed_rounded,
+            text: widget.difficulty,
+            color: questionSecondary,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildSummaryCard() {
     final totalExp = _questions.fold<int>(
       0,
       (sum, question) => sum + question.expReward,
     );
+
+    final imageCount = _questions
+        .where(
+          (question) => question.imageUrl != null,
+        )
+        .length;
 
     return Container(
       width: double.infinity,
@@ -417,10 +531,10 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
             ),
           ),
           const _QuestionSummaryDivider(),
-          const Expanded(
+          Expanded(
             child: _QuestionSummaryMetric(
-              value: 'A–D',
-              label: 'Choices',
+              value: '$imageCount',
+              label: 'With Images',
             ),
           ),
         ],
@@ -432,11 +546,17 @@ class _TeacherQuizQuestionsState extends State<TeacherQuizQuestions> {
 class _QuizQuestionFormScreen extends StatefulWidget {
   final String token;
   final int quizId;
+  final String subject;
+  final String topic;
+  final String difficulty;
   final _QuizQuestion? question;
 
   const _QuizQuestionFormScreen({
     required this.token,
     required this.quizId,
+    required this.subject,
+    required this.topic,
+    required this.difficulty,
     this.question,
   });
 
@@ -447,6 +567,8 @@ class _QuizQuestionFormScreen extends StatefulWidget {
 
 class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
   final _formKey = GlobalKey<FormState>();
+
+  final ImagePicker _imagePicker = ImagePicker();
 
   late final TextEditingController _questionController;
 
@@ -465,6 +587,14 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
   late final TextEditingController _expRewardController;
 
   String _correctAnswer = 'A';
+
+  XFile? _selectedImage;
+  Uint8List? _selectedImageBytes;
+
+  String? _existingImageUrl;
+
+  bool _removeExistingImage = false;
+  bool _isPickingImage = false;
   bool _isSaving = false;
 
   bool get isEditing => widget.question != null;
@@ -516,6 +646,8 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
     );
 
     _correctAnswer = question?.correctAnswer ?? 'A';
+
+    _existingImageUrl = question?.imageUrl;
   }
 
   @override
@@ -532,6 +664,83 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
     super.dispose();
   }
 
+  Future<void> _pickImage() async {
+    if (_isPickingImage) {
+      return;
+    }
+
+    setState(() {
+      _isPickingImage = true;
+    });
+
+    try {
+      final image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 88,
+        maxWidth: 1800,
+      );
+
+      if (image == null || !mounted) {
+        return;
+      }
+
+      final bytes = await image.readAsBytes();
+
+      const maxBytes = 5 * 1024 * 1024;
+
+      if (bytes.length > maxBytes) {
+        if (!mounted) {
+          return;
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'The selected image exceeds the 5 MB limit.',
+            ),
+          ),
+        );
+
+        return;
+      }
+
+      setState(() {
+        _selectedImage = image;
+        _selectedImageBytes = bytes;
+        _removeExistingImage = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to select image: $error',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isPickingImage = false;
+        });
+      }
+    }
+  }
+
+  void _removeImage() {
+    setState(() {
+      _selectedImage = null;
+      _selectedImageBytes = null;
+
+      if (_existingImageUrl != null) {
+        _removeExistingImage = true;
+      }
+    });
+  }
+
   Future<void> _saveQuestion() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -542,7 +751,28 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
     });
 
     try {
-      final body = {
+      final uri = isEditing
+          ? Uri.parse(
+              '$baseUrl/api/teacher/quizzes/'
+              '${widget.quizId}/questions/'
+              '${widget.question!.questionId}',
+            )
+          : Uri.parse(
+              '$baseUrl/api/teacher/quizzes/'
+              '${widget.quizId}/questions',
+            );
+
+      final request = http.MultipartRequest(
+        isEditing ? 'PUT' : 'POST',
+        uri,
+      );
+
+      request.headers['Authorization'] = 'Bearer ${widget.token}';
+
+      request.fields.addAll({
+        'subject': widget.subject,
+        'topic': widget.topic,
+        'difficulty': widget.difficulty,
         'question_text': _questionController.text.trim(),
         'option_a': _optionAController.text.trim(),
         'option_b': _optionBController.text.trim(),
@@ -551,46 +781,35 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
         'correct_answer': _correctAnswer,
         'hint': _hintController.text.trim(),
         'explanation': _explanationController.text.trim(),
-        'exp_reward': int.parse(
-          _expRewardController.text.trim(),
-        ),
-      };
+        'exp_reward': _expRewardController.text.trim(),
+        'remove_image': _removeExistingImage ? 'true' : 'false',
+      });
 
-      final Uri uri;
-      final http.Response response;
-
-      if (isEditing) {
-        uri = Uri.parse(
-          '$baseUrl/api/teacher/quizzes/'
-          '${widget.quizId}/questions/'
-          '${widget.question!.questionId}',
-        );
-
-        response = await http.put(
-          uri,
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ${widget.token}',
-          },
-          body: jsonEncode(body),
-        );
-      } else {
-        uri = Uri.parse(
-          '$baseUrl/api/teacher/quizzes/'
-          '${widget.quizId}/questions',
-        );
-
-        response = await http.post(
-          uri,
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ${widget.token}',
-          },
-          body: jsonEncode(body),
+      if (_selectedImage != null && _selectedImageBytes != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'image',
+            _selectedImageBytes!,
+            filename: _selectedImage!.name,
+          ),
         );
       }
 
-      final dynamic decodedBody = jsonDecode(response.body);
+      final streamedResponse = await request.send();
+
+      final response = await http.Response.fromStream(streamedResponse);
+
+      print("STATUS: ${response.statusCode}");
+      print("BODY:");
+      print(response.body);
+
+      dynamic decodedBody;
+
+      try {
+        decodedBody = jsonDecode(response.body);
+      } catch (_) {
+        decodedBody = null;
+      }
 
       final expectedStatus = isEditing ? 200 : 201;
 
@@ -598,16 +817,25 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
         final message =
             decodedBody is Map<String, dynamic> ? decodedBody['message'] : null;
 
+        final backendError =
+            decodedBody is Map<String, dynamic> ? decodedBody['error'] : null;
+
         throw Exception(
-          message ?? 'Unable to save question.',
+          backendError == null
+              ? message ?? 'Unable to save question.'
+              : '${message ?? 'Unable to save question.'}\n$backendError',
         );
       }
 
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       Navigator.pop(context, true);
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       setState(() {
         _isSaving = false;
@@ -616,7 +844,10 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            error.toString().replaceFirst('Exception: ', ''),
+            error.toString().replaceFirst(
+                  'Exception: ',
+                  '',
+                ),
           ),
         ),
       );
@@ -651,6 +882,10 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _buildClassification(),
+                    const SizedBox(
+                      height: 18,
+                    ),
                     TextFormField(
                       controller: _questionController,
                       minLines: 3,
@@ -663,31 +898,45 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
                       ),
                       validator: _requiredValidator,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(
+                      height: 16,
+                    ),
+                    _buildImagePicker(),
+                    const SizedBox(
+                      height: 16,
+                    ),
                     _buildOptionField(
                       label: 'Option A',
                       controller: _optionAController,
                       letter: 'A',
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(
+                      height: 12,
+                    ),
                     _buildOptionField(
                       label: 'Option B',
                       controller: _optionBController,
                       letter: 'B',
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(
+                      height: 12,
+                    ),
                     _buildOptionField(
                       label: 'Option C',
                       controller: _optionCController,
                       letter: 'C',
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(
+                      height: 12,
+                    ),
                     _buildOptionField(
                       label: 'Option D',
                       controller: _optionDController,
                       letter: 'D',
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(
+                      height: 16,
+                    ),
                     DropdownButtonFormField<String>(
                       value: _correctAnswer,
                       decoration: const InputDecoration(
@@ -699,42 +948,56 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
                       items: const [
                         DropdownMenuItem(
                           value: 'A',
-                          child: Text('A'),
+                          child: Text(
+                            'Option A',
+                          ),
                         ),
                         DropdownMenuItem(
                           value: 'B',
-                          child: Text('B'),
+                          child: Text(
+                            'Option B',
+                          ),
                         ),
                         DropdownMenuItem(
                           value: 'C',
-                          child: Text('C'),
+                          child: Text(
+                            'Option C',
+                          ),
                         ),
                         DropdownMenuItem(
                           value: 'D',
-                          child: Text('D'),
+                          child: Text(
+                            'Option D',
+                          ),
                         ),
                       ],
                       onChanged: (value) {
-                        if (value == null) return;
+                        if (value == null) {
+                          return;
+                        }
 
                         setState(() {
                           _correctAnswer = value;
                         });
                       },
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(
+                      height: 16,
+                    ),
                     TextFormField(
                       controller: _hintController,
                       minLines: 2,
                       maxLines: 4,
                       decoration: const InputDecoration(
-                        labelText: 'Hint',
+                        labelText: 'Hint (optional)',
                         prefixIcon: Icon(
                           Icons.lightbulb_outline,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(
+                      height: 16,
+                    ),
                     TextFormField(
                       controller: _explanationController,
                       minLines: 3,
@@ -746,7 +1009,9 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(
+                      height: 16,
+                    ),
                     TextFormField(
                       controller: _expRewardController,
                       keyboardType: TextInputType.number,
@@ -768,7 +1033,9 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(
+                      height: 22,
+                    ),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
@@ -806,6 +1073,185 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
     );
   }
 
+  Widget _buildClassification() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: questionSoft,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _QuestionChip(
+            icon: Icons.school_outlined,
+            text: widget.subject,
+            color: questionPrimary,
+          ),
+          _QuestionChip(
+            icon: Icons.topic_outlined,
+            text: widget.topic,
+          ),
+          _QuestionChip(
+            icon: Icons.speed_rounded,
+            text: widget.difficulty,
+            color: questionSecondary,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImagePicker() {
+    final hasSelectedImage = _selectedImageBytes != null;
+
+    final hasExistingImage = _existingImageUrl != null && !_removeExistingImage;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: questionSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: questionBorder,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.image_outlined,
+                color: questionPrimary,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'Question Image',
+                style: TextStyle(
+                  color: questionText,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              SizedBox(width: 6),
+              Text(
+                '(optional)',
+                style: TextStyle(
+                  color: questionMuted,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          if (hasSelectedImage || hasExistingImage) ...[
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(
+                14,
+              ),
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(
+                  maxHeight: 300,
+                ),
+                color: questionSoft,
+                child: hasSelectedImage
+                    ? Image.memory(
+                        _selectedImageBytes!,
+                        fit: BoxFit.contain,
+                      )
+                    : Image.network(
+                        '$baseUrl$_existingImageUrl',
+                        fit: BoxFit.contain,
+                        errorBuilder: (
+                          context,
+                          error,
+                          stackTrace,
+                        ) {
+                          return const SizedBox(
+                            height: 180,
+                            child: Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.broken_image_outlined,
+                                    size: 42,
+                                    color: questionMuted,
+                                  ),
+                                  SizedBox(
+                                    height: 8,
+                                  ),
+                                  Text(
+                                    'Unable to load image.',
+                                    style: TextStyle(
+                                      color: questionMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _isPickingImage ? null : _pickImage,
+                  icon: _isPickingImage
+                      ? const SizedBox(
+                          width: 17,
+                          height: 17,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.add_photo_alternate_outlined,
+                        ),
+                  label: Text(
+                    hasSelectedImage || hasExistingImage
+                        ? 'Change Image'
+                        : 'Choose Image',
+                  ),
+                ),
+              ),
+              if (hasSelectedImage || hasExistingImage) ...[
+                const SizedBox(
+                  width: 10,
+                ),
+                IconButton.outlined(
+                  tooltip: 'Remove image',
+                  onPressed: _removeImage,
+                  color: questionRed,
+                  icon: const Icon(
+                    Icons.delete_outline,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 7),
+          const Text(
+            'Accepted: JPG, PNG, or WebP. Maximum size: 5 MB.',
+            style: TextStyle(
+              color: questionMuted,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   TextFormField _buildOptionField({
     required String label,
     required TextEditingController controller,
@@ -834,7 +1280,9 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
     );
   }
 
-  String? _requiredValidator(String? value) {
+  String? _requiredValidator(
+    String? value,
+  ) {
     if (value == null || value.trim().isEmpty) {
       return 'This field is required.';
     }
@@ -846,20 +1294,33 @@ class _QuizQuestionFormScreenState extends State<_QuizQuestionFormScreen> {
 class _QuizQuestion {
   final int questionId;
   final int quizId;
+
+  final String subject;
+  final String topic;
+  final String difficulty;
+
   final String questionText;
+  final String? imageUrl;
+
   final String optionA;
   final String optionB;
   final String optionC;
   final String optionD;
+
   final String correctAnswer;
   final String hint;
   final String explanation;
+
   final int expReward;
 
   const _QuizQuestion({
     required this.questionId,
     required this.quizId,
+    required this.subject,
+    required this.topic,
+    required this.difficulty,
     required this.questionText,
+    required this.imageUrl,
     required this.optionA,
     required this.optionB,
     required this.optionC,
@@ -874,12 +1335,14 @@ class _QuizQuestion {
 class _QuestionCard extends StatelessWidget {
   final int number;
   final _QuizQuestion question;
+  final String baseUrl;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   const _QuestionCard({
     required this.number,
     required this.question,
+    required this.baseUrl,
     required this.onEdit,
     required this.onDelete,
   });
@@ -908,7 +1371,9 @@ class _QuestionCard extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: questionSoft,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(
+                    12,
+                  ),
                 ),
                 child: Text(
                   '$number',
@@ -956,6 +1421,41 @@ class _QuestionCard extends StatelessWidget {
               ),
             ],
           ),
+          if (question.imageUrl != null) ...[
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(
+                14,
+              ),
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(
+                  maxHeight: 260,
+                ),
+                color: questionSoft,
+                child: Image.network(
+                  '$baseUrl${question.imageUrl}',
+                  fit: BoxFit.contain,
+                  errorBuilder: (
+                    context,
+                    error,
+                    stackTrace,
+                  ) {
+                    return const SizedBox(
+                      height: 150,
+                      child: Center(
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          size: 42,
+                          color: questionMuted,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           _OptionPreview(
             letter: 'A',
@@ -995,6 +1495,12 @@ class _QuestionCard extends StatelessWidget {
                 text: '${question.expReward} EXP',
                 color: questionSecondary,
               ),
+              if (question.imageUrl != null)
+                const _QuestionChip(
+                  icon: Icons.image_outlined,
+                  text: 'Has image',
+                  color: questionGreen,
+                ),
               if (question.hint.isNotEmpty)
                 const _QuestionChip(
                   icon: Icons.lightbulb_outline,
@@ -1266,7 +1772,9 @@ class _QuestionErrorState extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: questionPrimary,
             ),
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(
+              Icons.refresh_rounded,
+            ),
             label: const Text('Try Again'),
           ),
         ],

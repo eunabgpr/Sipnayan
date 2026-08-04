@@ -78,7 +78,7 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
 
     try {
       final uri = Uri.parse(
-        '$baseUrl/api/practice/questions',
+        '$baseUrl/api/practice-questions',
       ).replace(
         queryParameters: widget.classId != null
             ? {
@@ -192,7 +192,9 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
 
     try {
       final response = await http.delete(
-        Uri.parse('$baseUrl/api/practice/questions/$questionId'),
+        Uri.parse(
+          '$baseUrl/api/practice-questions/$questionId',
+        ),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ${widget.token}',
