@@ -12,7 +12,7 @@ class MathLiteracyScreen extends StatelessWidget {
   final int studentId;
   final String token;
 
-  static const topics = [
+  static const List<String> topics = [
     'Money & Finance',
     'Graphs & Charts',
     'Measurement',
@@ -20,9 +20,9 @@ class MathLiteracyScreen extends StatelessWidget {
     'Time & Schedules',
   ];
 
-  static const gradientColors = [
-    Color(0xFF22C55E),
-    Color(0xFF16A34A),
+  static const List<Color> gradientColors = [
+    Color(0xFF38BDF8),
+    Color(0xFF0284C7),
   ];
 
   @override
