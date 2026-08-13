@@ -110,6 +110,38 @@ class _RankBadge extends StatelessWidget {
   }
 }
 
+class _LeaderboardStudent {
+  const _LeaderboardStudent({
+    required this.rank,
+    required this.userId,
+    required this.fullName,
+    required this.totalXp,
+    required this.currentLevel,
+    required this.isCurrentUser,
+  });
+
+  final int rank;
+  final int userId;
+  final String fullName;
+  final int totalXp;
+  final int currentLevel;
+  final bool isCurrentUser;
+
+  factory _LeaderboardStudent.fromJson(Map<String, dynamic> json) {
+    return _LeaderboardStudent(
+      rank: int.tryParse(json['rank']?.toString() ?? '') ?? 0,
+      userId: int.tryParse(json['user_id']?.toString() ?? '') ?? 0,
+      fullName: json['full_name']?.toString().trim().isNotEmpty == true
+          ? json['full_name'].toString().trim()
+          : 'Student',
+      totalXp: int.tryParse(json['total_exp']?.toString() ?? '') ?? 0,
+      currentLevel: int.tryParse(json['current_level']?.toString() ?? '') ?? 1,
+      isCurrentUser: json['is_current_user'] == true ||
+          json['is_current_user']?.toString() == '1',
+    );
+  }
+}
+
 class DashboardScreen extends StatefulWidget {
   final int studentId;
   final String token;
@@ -134,9 +166,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int _correctAnswers = 0;
   double _accuracy = 0;
 
+  List<_LeaderboardStudent> _leaderboard = [];
+  _LeaderboardStudent? _currentStudentRanking;
+  String? _leaderboardError;
+
   String get baseUrl {
     if (kIsWeb) {
-      return 'http://localhost:3000';
+      return 'https://sipnayan-backend-production.up.railway.app';
     }
 
     return 'http://10.0.2.2:3000';
@@ -155,23 +191,70 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
 
     try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/practice/progress'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${widget.token}',
-        },
-      );
+      final headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ${widget.token}',
+      };
 
-      final decodedBody = jsonDecode(response.body);
+      final responses = await Future.wait<http.Response>([
+        http.get(
+          Uri.parse('$baseUrl/api/practice/progress'),
+          headers: headers,
+        ),
+        http.get(
+          Uri.parse('$baseUrl/api/practice/leaderboard'),
+          headers: headers,
+        ),
+      ]);
 
-      if (response.statusCode != 200) {
+      final progressResponse = responses[0];
+      final leaderboardResponse = responses[1];
+      final decodedProgress = jsonDecode(progressResponse.body);
+
+      if (progressResponse.statusCode != 200) {
         throw Exception(
-          decodedBody['message'] ?? 'Failed to load dashboard data.',
+          decodedProgress['message'] ?? 'Failed to load dashboard data.',
         );
       }
 
-      final progress = Map<String, dynamic>.from(decodedBody['progress']);
+      final progress = Map<String, dynamic>.from(decodedProgress['progress']);
+
+      List<_LeaderboardStudent> leaderboard = [];
+      _LeaderboardStudent? currentStudentRanking;
+      String? leaderboardError;
+
+      try {
+        final decodedLeaderboard = jsonDecode(leaderboardResponse.body);
+
+        if (leaderboardResponse.statusCode != 200) {
+          leaderboardError = decodedLeaderboard['message']?.toString() ??
+              'Failed to load leaderboard.';
+        } else {
+          final rawLeaderboard = decodedLeaderboard['leaderboard'];
+
+          if (rawLeaderboard is List) {
+            leaderboard = rawLeaderboard
+                .whereType<Map>()
+                .map(
+                  (student) => _LeaderboardStudent.fromJson(
+                    Map<String, dynamic>.from(student),
+                  ),
+                )
+                .take(5)
+                .toList();
+          }
+
+          final rawCurrentStudent = decodedLeaderboard['current_student'];
+
+          if (rawCurrentStudent is Map) {
+            currentStudentRanking = _LeaderboardStudent.fromJson(
+              Map<String, dynamic>.from(rawCurrentStudent),
+            );
+          }
+        }
+      } catch (_) {
+        leaderboardError = 'Failed to read leaderboard data.';
+      }
 
       if (!mounted) return;
 
@@ -197,6 +280,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               progress['accuracy'].toString(),
             ) ??
             0;
+
+        _leaderboard = leaderboard;
+        _currentStudentRanking = currentStudentRanking;
+        _leaderboardError = leaderboardError;
 
         _isLoading = false;
       });
@@ -315,7 +402,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
         const SizedBox(height: 14),
         const _TipBanner(),
         const SizedBox(height: 18),
-        const _LeaderboardSection(),
+        _LeaderboardSection(
+          students: _leaderboard,
+          currentStudent: _currentStudentRanking,
+          errorMessage: _leaderboardError,
+          onRetry: _fetchDashboardData,
+        ),
         const SizedBox(height: 18),
         Text(
           'Quick Practice',
@@ -750,7 +842,27 @@ class _TipBanner extends StatelessWidget {
 }
 
 class _LeaderboardSection extends StatelessWidget {
-  const _LeaderboardSection();
+  const _LeaderboardSection({
+    required this.students,
+    required this.currentStudent,
+    required this.errorMessage,
+    required this.onRetry,
+  });
+
+  final List<_LeaderboardStudent> students;
+  final _LeaderboardStudent? currentStudent;
+  final String? errorMessage;
+  final Future<void> Function() onRetry;
+
+  bool get _showCurrentStudentSeparately {
+    final student = currentStudent;
+
+    if (student == null || student.rank <= 10) {
+      return false;
+    }
+
+    return !students.any((entry) => entry.userId == student.userId);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -758,15 +870,24 @@ class _LeaderboardSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          "Today's Leaderboard",
+          'Leaderboard',
           style: TextStyle(
             color: dashboardText,
             fontSize: 21,
             fontWeight: FontWeight.w800,
           ),
         ),
+        const SizedBox(height: 3),
+        const Text(
+          'All-time XP ranking',
+          style: TextStyle(
+            color: dashboardMutedText,
+            fontSize: 12,
+          ),
+        ),
         const SizedBox(height: 12),
         Container(
+          width: double.infinity,
           decoration: BoxDecoration(
             color: dashboardSurface,
             borderRadius: BorderRadius.circular(18),
@@ -774,62 +895,103 @@ class _LeaderboardSection extends StatelessWidget {
               color: dashboardBorder,
             ),
           ),
-          child: const Column(
-            children: [
-              _LeaderboardRow(
-                position: '1',
-                badge: 'A',
-                badgeColor: Color(0xFFFFF0F1),
-                name: 'Aiko',
-                xp: '38,500',
-                rankTier: RankTier.legend,
-                rankLevel: 1,
-              ),
-              _DividerLine(),
-              _LeaderboardRow(
-                position: '2',
-                badge: 'B',
-                badgeColor: Color(0xFFF0F5F6),
-                name: 'Brent',
-                xp: '17,200',
-                rankTier: RankTier.grandmaster,
-                rankLevel: 3,
-              ),
-              _DividerLine(),
-              _LeaderboardRow(
-                position: '3',
-                badge: 'C',
-                badgeColor: Color(0xFFF6F0FF),
-                name: 'Carla',
-                xp: '5,800',
-                rankTier: RankTier.master,
-                rankLevel: 2,
-              ),
-              _DividerLine(),
-              _LeaderboardRow(
-                position: '4',
-                badge: 'D',
-                badgeColor: Color(0xFFFFF5E9),
-                name: 'Diego',
-                xp: '2,600',
-                rankTier: RankTier.pro,
-                rankLevel: 3,
-              ),
-              _DividerLine(),
-              _LeaderboardRow(
-                position: '5',
-                badge: 'E',
-                badgeColor: Color(0xFFFFEFF1),
-                name: 'Ella',
-                xp: '650',
-                rankTier: RankTier.elite,
-                rankLevel: 1,
-              ),
-            ],
-          ),
+          child: _buildContent(),
         ),
       ],
     );
+  }
+
+  Widget _buildContent() {
+    if (errorMessage != null) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.leaderboard_outlined,
+              color: dashboardMutedText,
+              size: 34,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              errorMessage!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: dashboardMutedText,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (students.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(22),
+        child: Column(
+          children: [
+            Icon(
+              Icons.emoji_events_outlined,
+              color: dashboardSecondary,
+              size: 36,
+            ),
+            SizedBox(height: 8),
+            Text(
+              'No leaderboard entries yet.',
+              style: TextStyle(
+                color: dashboardMutedText,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final rows = <Widget>[];
+
+    for (var index = 0; index < students.length; index++) {
+      if (index > 0) {
+        rows.add(const _DividerLine());
+      }
+
+      rows.add(_LeaderboardRow(student: students[index]));
+    }
+
+    if (_showCurrentStudentSeparately) {
+      rows.add(
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            children: [
+              Expanded(child: Divider(color: dashboardBorder)),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  'Your rank',
+                  style: TextStyle(
+                    color: dashboardMutedText,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Expanded(child: Divider(color: dashboardBorder)),
+            ],
+          ),
+        ),
+      );
+      rows.add(_LeaderboardRow(student: currentStudent!));
+    }
+
+    return Column(children: rows);
   }
 }
 
@@ -927,26 +1089,44 @@ class _LeaderboardPodiumEntry extends StatelessWidget {
 
 class _LeaderboardRow extends StatelessWidget {
   const _LeaderboardRow({
-    required this.position,
-    required this.badge,
-    required this.badgeColor,
-    required this.name,
-    required this.xp,
-    required this.rankTier,
-    required this.rankLevel,
+    required this.student,
   });
 
-  final String position;
-  final String badge;
-  final Color badgeColor;
-  final String name;
-  final String xp;
-  final RankTier rankTier;
-  final int rankLevel;
+  final _LeaderboardStudent student;
+
+  static const List<Color> _badgeColors = [
+    Color(0xFFFFF0F1),
+    Color(0xFFF0F5F6),
+    Color(0xFFF6F0FF),
+    Color(0xFFFFF5E9),
+    Color(0xFFEFF8F3),
+  ];
+
+  String get _initial {
+    final name = student.fullName.trim();
+    return name.isEmpty ? 'S' : name[0].toUpperCase();
+  }
+
+  String get _formattedXp {
+    final digits = student.totalXp.toString();
+    final buffer = StringBuffer();
+
+    for (var index = 0; index < digits.length; index++) {
+      if (index > 0 && (digits.length - index) % 3 == 0) {
+        buffer.write(',');
+      }
+      buffer.write(digits[index]);
+    }
+
+    return buffer.toString();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return Container(
+      color: student.isCurrentUser
+          ? dashboardPrimary.withOpacity(0.07)
+          : Colors.transparent,
       padding: const EdgeInsets.symmetric(
         horizontal: 14,
         vertical: 12,
@@ -958,15 +1138,16 @@ class _LeaderboardRow extends StatelessWidget {
             height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: position == '1'
+              color: student.rank == 1
                   ? const Color(0xFFFFF5E7)
                   : const Color(0xFFF1F5F5),
               borderRadius: BorderRadius.circular(9),
             ),
             child: Text(
-              position,
+              '${student.rank}',
               style: TextStyle(
-                color: position == '1' ? dashboardSecondary : dashboardPrimary,
+                color:
+                    student.rank == 1 ? dashboardSecondary : dashboardPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
               ),
@@ -978,11 +1159,11 @@ class _LeaderboardRow extends StatelessWidget {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: badgeColor,
+              color: _badgeColors[student.userId.abs() % _badgeColors.length],
               borderRadius: BorderRadius.circular(11),
             ),
             child: Text(
-              badge,
+              _initial,
               style: const TextStyle(
                 color: dashboardRed,
                 fontWeight: FontWeight.w800,
@@ -995,7 +1176,7 @@ class _LeaderboardRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  name,
+                  student.fullName,
                   style: const TextStyle(
                     color: dashboardText,
                     fontSize: 15,
@@ -1003,15 +1184,29 @@ class _LeaderboardRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 5),
-                _RankBadge(
-                  tier: rankTier,
-                  level: rankLevel,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: dashboardPrimary,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'Level ${student.currentLevel}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
           Text(
-            xp,
+            _formattedXp,
             style: const TextStyle(
               color: dashboardMutedText,
               fontSize: 14,

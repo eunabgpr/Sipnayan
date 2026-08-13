@@ -22,7 +22,7 @@ class QuestionDetailsScreen extends StatefulWidget {
 }
 
 class _QuestionDetailsScreenState extends State<QuestionDetailsScreen> {
-  final String baseUrl = 'http://localhost:3000';
+  final String baseUrl = 'https://sipnayan-backend-production.up.railway.app';
 
   bool _isDeactivating = false;
 

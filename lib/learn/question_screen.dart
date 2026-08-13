@@ -57,7 +57,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
   String get baseUrl {
     if (kIsWeb) {
-      return 'http://localhost:3000';
+      return 'https://sipnayan-backend-production.up.railway.app';
     }
 
     return 'http://10.0.2.2:3000';
@@ -66,8 +66,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   Map<String, dynamic> get _currentQuestion =>
       _questions[_currentQuestionIndex];
 
-  bool get _isLastQuestion =>
-      _currentQuestionIndex == _questions.length - 1;
+  bool get _isLastQuestion => _currentQuestionIndex == _questions.length - 1;
 
   List<Map<String, String>> get _currentChoices {
     return [
@@ -327,8 +326,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
     }
 
     final questionId = int.tryParse(
-      (_currentQuestion['question_id'] ?? _currentQuestion['id'])
-              ?.toString() ??
+      (_currentQuestion['question_id'] ?? _currentQuestion['id'])?.toString() ??
           '',
     );
 
@@ -433,8 +431,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
       final responseData = Map<String, dynamic>.from(decoded);
 
-      final score =
-          int.tryParse(responseData['score']?.toString() ?? '0') ?? 0;
+      final score = int.tryParse(responseData['score']?.toString() ?? '0') ?? 0;
 
       final totalQuestions = int.tryParse(
             responseData['total_questions']?.toString() ??
@@ -443,9 +440,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
           _questions.length;
 
       final xpEarned = int.tryParse(
-            (responseData['xp_earned'] ??
-                    responseData['exp_earned'] ??
-                    0)
+            (responseData['xp_earned'] ?? responseData['exp_earned'] ?? 0)
                 .toString(),
           ) ??
           0;
@@ -602,8 +597,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
     }
 
     final primaryColor = _subjectColor();
-    final progress =
-        (_currentQuestionIndex + 1) / _questions.length;
+    final progress = (_currentQuestionIndex + 1) / _questions.length;
 
     return PopScope(
       canPop: false,
@@ -665,13 +659,11 @@ class _QuestionScreenState extends State<QuestionScreen> {
                                 child: _LearnAnswerCard(
                                   option: choice['option'] ?? '',
                                   text: choice['text'] ?? '',
-                                  selected:
-                                      _selectedAnswerIndex == index,
+                                  selected: _selectedAnswerIndex == index,
                                   answerChecked: _answerChecked,
                                   isCorrectOption:
                                       choice['option'] == _correctOption,
-                                  isSelectedWrong:
-                                      _answerChecked &&
+                                  isSelectedWrong: _answerChecked &&
                                       _selectedAnswerIndex == index &&
                                       choice['option'] != _correctOption,
                                   primaryColor: primaryColor,
@@ -802,14 +794,13 @@ class _QuestionScreenState extends State<QuestionScreen> {
   }
 
   Widget _buildFeedbackCard(Color primaryColor) {
-    final correctAnswerText = _currentChoices
-        .firstWhere(
-          (choice) => choice['option'] == _correctOption,
-          orElse: () => {
-            'option': _correctOption,
-            'text': '',
-          },
-        )['text'];
+    final correctAnswerText = _currentChoices.firstWhere(
+      (choice) => choice['option'] == _correctOption,
+      orElse: () => {
+        'option': _correctOption,
+        'text': '',
+      },
+    )['text'];
 
     final isCorrect = _selectedAnswerIsCorrect;
 
@@ -836,9 +827,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
             Row(
               children: [
                 Icon(
-                  isCorrect
-                      ? Icons.check_circle_rounded
-                      : Icons.cancel_rounded,
+                  isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
                   color: isCorrect ? learnGreen : learnRed,
                   size: 30,
                 ),
@@ -921,8 +910,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
           if (!_answerChecked) ...[
             Expanded(
               child: OutlinedButton.icon(
-                onPressed:
-                    _isSubmittingPractice ? null : _showHint,
+                onPressed: _isSubmittingPractice ? null : _showHint,
                 icon: const Icon(Icons.lightbulb_outline_rounded),
                 label: const Text('Hint'),
                 style: OutlinedButton.styleFrom(
@@ -949,9 +937,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
                           : _checkCurrentAnswer,
               style: FilledButton.styleFrom(
                 backgroundColor: _answerChecked
-                    ? (_selectedAnswerIsCorrect
-                        ? learnGreen
-                        : learnRed)
+                    ? (_selectedAnswerIsCorrect ? learnGreen : learnRed)
                     : learnOrange,
                 disabledBackgroundColor: const Color(0xFFE5E1D8),
                 disabledForegroundColor: const Color(0xFF96908A),
@@ -1044,8 +1030,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _errorMessage ??
-                        'Failed to load practice questions.',
+                    _errorMessage ?? 'Failed to load practice questions.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: learnMuted,
@@ -1159,9 +1144,7 @@ class _LearnAnswerCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(17),
             border: Border.all(
               color: borderColor,
-              width: selected || isCorrectOption || isSelectedWrong
-                  ? 1.6
-                  : 1,
+              width: selected || isCorrectOption || isSelectedWrong ? 1.6 : 1,
             ),
           ),
           child: Row(
