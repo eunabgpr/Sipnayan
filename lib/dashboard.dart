@@ -240,6 +240,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Map<String, dynamic>.from(student),
                   ),
                 )
+                .take(5)
                 .toList();
           }
 
