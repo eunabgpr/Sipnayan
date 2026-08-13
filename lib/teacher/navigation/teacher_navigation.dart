@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../questions/question_list_screen.dart';
-import '../teacher_dashboard.dart';
+import '../screens/teacher_assessments.dart';
 import '../screens/teacher_profile.dart';
 import '../screens/teacher_quizzes.dart';
-import '../screens/teacher_students.dart';
+import '../teacher_dashboard.dart';
 
 class TeacherNavigation extends StatefulWidget {
   final String teacherName;
@@ -44,7 +44,7 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
         token: widget.token,
         classId: widget.classId,
       ),
-      TeacherStudents(
+      TeacherAssessments(
         token: widget.token,
         classId: widget.classId,
       ),
@@ -91,9 +91,9 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
             label: 'Questions',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.people_outline),
-            activeIcon: Icon(Icons.people),
-            label: 'Students',
+            icon: Icon(Icons.analytics_outlined),
+            activeIcon: Icon(Icons.analytics),
+            label: 'Assess',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.assignment_outlined),
