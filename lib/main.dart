@@ -153,7 +153,7 @@ class SipnayanAppState extends State<SipnayanApp> {
               : const Color(0xFF5D5B86),
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: brightness == Brightness.dark
             ? const Color(0xFF171430)
             : Colors.white,
