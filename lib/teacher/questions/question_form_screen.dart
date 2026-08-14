@@ -3,6 +3,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+const Color _background = Color(0xFFFBFAF5);
+const Color _surface = Color(0xFFFFFFFF);
+const Color _primary = Color(0xFF245E68);
+const Color _text = Color(0xFF171717);
+const Color _muted = Color(0xFF6F6B68);
+const Color _border = Color(0xFFE6E0D5);
+
 class QuestionFormScreen extends StatefulWidget {
   final String token;
   final int? classId;
@@ -250,6 +257,28 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     return null;
   }
 
+  InputDecoration _fieldDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: const TextStyle(color: _muted),
+      filled: true,
+      fillColor: _surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: _primary, width: 1.5),
+      ),
+    );
+  }
+
   Widget _buildTextField({
     required TextEditingController controller,
     required String label,
@@ -264,10 +293,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
         maxLines: maxLines,
         keyboardType: keyboardType,
         validator: required ? _requiredValidator : null,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
+        decoration: _fieldDecoration(label),
       ),
     );
   }
@@ -275,182 +301,200 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _background,
       appBar: AppBar(
+        backgroundColor: _background,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: _text,
         title: Text(
           _isEditing ? 'Edit Question' : 'Add Question',
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            color: _text,
+          ),
         ),
       ),
       body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              DropdownButtonFormField<String>(
-                value: _selectedSubject,
-                decoration: const InputDecoration(
-                  labelText: 'Subject',
-                  border: OutlineInputBorder(),
-                ),
-                items: _subjectTopics.keys.map((subject) {
-                  return DropdownMenuItem<String>(
-                    value: subject,
-                    child: Text(subject),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  if (value == null) return;
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+                children: [
+                  Text(
+                    _isEditing
+                        ? 'Update the practice question and its answer details.'
+                        : 'Create a new question for student practice activities.',
+                    style: const TextStyle(color: _muted, height: 1.4),
+                  ),
+                  const SizedBox(height: 20),
+                  DropdownButtonFormField<String>(
+                    value: _selectedSubject,
+                    decoration: _fieldDecoration('Subject'),
+                    items: _subjectTopics.keys.map((subject) {
+                      return DropdownMenuItem<String>(
+                        value: subject,
+                        child: Text(subject),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      if (value == null) return;
 
-                  setState(() {
-                    _selectedSubject = value;
-                    _selectedTopic = _subjectTopics[value]!.first;
-                  });
-                },
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: _selectedTopic,
-                decoration: const InputDecoration(
-                  labelText: 'Topic',
-                  border: OutlineInputBorder(),
-                ),
-                items: _subjectTopics[_selectedSubject]!.map((topic) {
-                  return DropdownMenuItem<String>(
-                    value: topic,
-                    child: Text(topic),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  if (value == null) return;
+                      setState(() {
+                        _selectedSubject = value;
+                        _selectedTopic = _subjectTopics[value]!.first;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    value: _selectedTopic,
+                    decoration: _fieldDecoration('Topic'),
+                    items: _subjectTopics[_selectedSubject]!.map((topic) {
+                      return DropdownMenuItem<String>(
+                        value: topic,
+                        child: Text(topic),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      if (value == null) return;
 
-                  setState(() {
-                    _selectedTopic = value;
-                  });
-                },
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: _difficulty,
-                decoration: const InputDecoration(
-                  labelText: 'Difficulty',
-                  border: OutlineInputBorder(),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'Easy',
-                    child: Text('Easy'),
+                      setState(() {
+                        _selectedTopic = value;
+                      });
+                    },
                   ),
-                  DropdownMenuItem(
-                    value: 'Medium',
-                    child: Text('Medium'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Hard',
-                    child: Text('Hard'),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _difficulty = value;
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                controller: _questionController,
-                label: 'Question',
-                maxLines: 3,
-              ),
-              _buildTextField(
-                controller: _optionAController,
-                label: 'Option A',
-              ),
-              _buildTextField(
-                controller: _optionBController,
-                label: 'Option B',
-              ),
-              _buildTextField(
-                controller: _optionCController,
-                label: 'Option C',
-              ),
-              _buildTextField(
-                controller: _optionDController,
-                label: 'Option D',
-              ),
-              DropdownButtonFormField<String>(
-                value: _correctOption,
-                decoration: const InputDecoration(
-                  labelText: 'Correct Option',
-                  border: OutlineInputBorder(),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'A',
-                    child: Text('A'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'B',
-                    child: Text('B'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'C',
-                    child: Text('C'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'D',
-                    child: Text('D'),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      _correctOption = value;
-                    });
-                  }
-                },
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                controller: _hintController,
-                label: 'Hint',
-                maxLines: 2,
-                required: false,
-              ),
-              _buildTextField(
-                controller: _explanationController,
-                label: 'Explanation',
-                maxLines: 3,
-                required: false,
-              ),
-              _buildTextField(
-                controller: _xpController,
-                label: 'XP',
-                keyboardType: TextInputType.number,
-              ),
-              FilledButton.icon(
-                onPressed: _isSaving ? null : _saveQuestion,
-                icon: _isSaving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : Icon(
-                        _isEditing ? Icons.edit : Icons.save,
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    value: _difficulty,
+                    decoration: _fieldDecoration('Difficulty'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'Easy',
+                        child: Text('Easy'),
                       ),
-                label: Text(
-                  _isSaving
-                      ? 'Saving...'
-                      : _isEditing
-                          ? 'Save Changes'
-                          : 'Create Question',
-                ),
+                      DropdownMenuItem(
+                        value: 'Medium',
+                        child: Text('Medium'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Hard',
+                        child: Text('Hard'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() {
+                          _difficulty = value;
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTextField(
+                    controller: _questionController,
+                    label: 'Question',
+                    maxLines: 3,
+                  ),
+                  _buildTextField(
+                    controller: _optionAController,
+                    label: 'Option A',
+                  ),
+                  _buildTextField(
+                    controller: _optionBController,
+                    label: 'Option B',
+                  ),
+                  _buildTextField(
+                    controller: _optionCController,
+                    label: 'Option C',
+                  ),
+                  _buildTextField(
+                    controller: _optionDController,
+                    label: 'Option D',
+                  ),
+                  DropdownButtonFormField<String>(
+                    value: _correctOption,
+                    decoration: _fieldDecoration('Correct Option'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'A',
+                        child: Text('A'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'B',
+                        child: Text('B'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'C',
+                        child: Text('C'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'D',
+                        child: Text('D'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() {
+                          _correctOption = value;
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTextField(
+                    controller: _hintController,
+                    label: 'Hint',
+                    maxLines: 2,
+                    required: false,
+                  ),
+                  _buildTextField(
+                    controller: _explanationController,
+                    label: 'Explanation',
+                    maxLines: 3,
+                    required: false,
+                  ),
+                  _buildTextField(
+                    controller: _xpController,
+                    label: 'XP',
+                    keyboardType: TextInputType.number,
+                  ),
+                  FilledButton.icon(
+                    onPressed: _isSaving ? null : _saveQuestion,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _primary,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: _primary.withOpacity(0.55),
+                      minimumSize: const Size.fromHeight(52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : Icon(
+                            _isEditing ? Icons.edit : Icons.save,
+                          ),
+                    label: Text(
+                      _isSaving
+                          ? 'Saving...'
+                          : _isEditing
+                              ? 'Save Changes'
+                              : 'Create Question',
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

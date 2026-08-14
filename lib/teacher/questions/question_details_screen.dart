@@ -5,6 +5,14 @@ import 'package:http/http.dart' as http;
 
 import 'question_form_screen.dart';
 
+const Color _background = Color(0xFFFBFAF5);
+const Color _surface = Color(0xFFFFFFFF);
+const Color _primary = Color(0xFF245E68);
+const Color _text = Color(0xFF171717);
+const Color _muted = Color(0xFF6F6B68);
+const Color _border = Color(0xFFE6E0D5);
+const Color _softPrimary = Color(0xFFDCEBED);
+
 class QuestionDetailsScreen extends StatefulWidget {
   final Map<String, dynamic> question;
   final String token;
@@ -150,12 +158,26 @@ class _QuestionDetailsScreenState extends State<QuestionDetailsScreen> {
         widget.question['correct_option']?.toString().toUpperCase() ?? '';
 
     return Scaffold(
+      backgroundColor: _background,
       appBar: AppBar(
+        backgroundColor: _background,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        foregroundColor: _text,
         title: const Text('Question Details'),
+        titleTextStyle: const TextStyle(
+          color: _text,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+        ),
         actions: [
-          IconButton(
+          IconButton.filledTonal(
             tooltip: 'Edit Question',
             icon: const Icon(Icons.edit),
+            style: IconButton.styleFrom(
+              backgroundColor: _softPrimary,
+              foregroundColor: _primary,
+            ),
             onPressed: () async {
               final updated = await Navigator.push<bool>(
                 context,
@@ -177,13 +199,18 @@ class _QuestionDetailsScreenState extends State<QuestionDetailsScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 650),
+              constraints: const BoxConstraints(maxWidth: 760),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const Text(
+                    'Review the question, answer choices, and learning support details.',
+                    style: TextStyle(color: _muted, height: 1.4),
+                  ),
+                  const SizedBox(height: 18),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -213,7 +240,8 @@ class _QuestionDetailsScreenState extends State<QuestionDetailsScreen> {
                   Text(
                     'Question',
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      color: _text,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -222,6 +250,7 @@ class _QuestionDetailsScreenState extends State<QuestionDetailsScreen> {
                       widget.question['question_text']?.toString() ??
                           'No question text.',
                       style: theme.textTheme.titleLarge?.copyWith(
+                        color: _text,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -230,7 +259,8 @@ class _QuestionDetailsScreenState extends State<QuestionDetailsScreen> {
                   Text(
                     'Options',
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      color: _text,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -258,7 +288,8 @@ class _QuestionDetailsScreenState extends State<QuestionDetailsScreen> {
                   Text(
                     'Hint',
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      color: _text,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -271,7 +302,8 @@ class _QuestionDetailsScreenState extends State<QuestionDetailsScreen> {
                   Text(
                     'Explanation',
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      color: _text,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -306,8 +338,11 @@ class _QuestionDetailsScreenState extends State<QuestionDetailsScreen> {
                         ),
                       ),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.red),
+                        side: const BorderSide(color: Color(0xFFB42335)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ),
@@ -344,11 +379,9 @@ class _ContentCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant,
-        ),
+        color: _surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: _border),
       ),
       child: child,
     );
@@ -368,33 +401,26 @@ class _OptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isCorrect
-            ? Colors.green.withOpacity(0.12)
-            : theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        color: isCorrect ? const Color(0xFFE8F5E9) : _surface,
+        borderRadius: BorderRadius.circular(17),
         border: Border.all(
-          color: isCorrect ? Colors.green : theme.colorScheme.outlineVariant,
+          color: isCorrect ? const Color(0xFF2E7D32) : _border,
         ),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 18,
-            backgroundColor:
-                isCorrect ? Colors.green : theme.colorScheme.primaryContainer,
+            backgroundColor: isCorrect ? const Color(0xFF2E7D32) : _softPrimary,
             child: Text(
               letter,
               style: TextStyle(
-                color: isCorrect
-                    ? Colors.white
-                    : theme.colorScheme.onPrimaryContainer,
+                color: isCorrect ? Colors.white : _primary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -403,13 +429,13 @@ class _OptionCard extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: theme.textTheme.bodyLarge,
+              style: const TextStyle(color: _text, fontSize: 16),
             ),
           ),
           if (isCorrect)
             const Icon(
               Icons.check_circle,
-              color: Colors.green,
+              color: Color(0xFF2E7D32),
             ),
         ],
       ),
@@ -429,11 +455,20 @@ class _InfoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Chip(
+      backgroundColor: _surface,
+      side: const BorderSide(color: _border),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
       avatar: Icon(
         icon,
         size: 18,
+        color: _primary,
       ),
-      label: Text(label),
+      label: Text(
+        label,
+        style: const TextStyle(color: _text, fontWeight: FontWeight.w600),
+      ),
     );
   }
 }

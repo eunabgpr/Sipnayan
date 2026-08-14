@@ -88,7 +88,7 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
           BottomNavigationBarItem(
             icon: Icon(Icons.quiz_outlined),
             activeIcon: Icon(Icons.quiz),
-            label: 'Questions',
+            label: 'Practice',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.analytics_outlined),
