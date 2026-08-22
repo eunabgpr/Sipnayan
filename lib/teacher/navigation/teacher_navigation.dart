@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../questions/question_list_screen.dart';
 import '../screens/teacher_assessments.dart';
+import '../screens/teacher_content.dart';
 import '../screens/teacher_profile.dart';
 import '../screens/teacher_quizzes.dart';
 import '../teacher_dashboard.dart';
 
 class TeacherNavigation extends StatefulWidget {
-  final String teacherName;
-  final String token;
-  final int? classId;
-
   const TeacherNavigation({
     super.key,
     required this.teacherName,
     required this.token,
     this.classId,
   });
+
+  final String teacherName;
+  final String token;
+  final int? classId;
 
   @override
   State<TeacherNavigation> createState() => _TeacherNavigationState();
@@ -35,12 +35,12 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
       TeacherDashboard(
         teacherName: widget.teacherName,
         className: widget.classId == null
-            ? 'No assigned class'
+            ? 'Loading assigned class'
             : 'Assigned Class: ${widget.classId}',
         token: widget.token,
         classId: widget.classId,
       ),
-      QuestionListScreen(
+      TeacherContent(
         token: widget.token,
         classId: widget.classId,
       ),
@@ -86,9 +86,9 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
             label: 'Home',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.quiz_outlined),
-            activeIcon: Icon(Icons.quiz),
-            label: 'Practice',
+            icon: Icon(Icons.menu_book_outlined),
+            activeIcon: Icon(Icons.menu_book),
+            label: 'Content',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.analytics_outlined),
