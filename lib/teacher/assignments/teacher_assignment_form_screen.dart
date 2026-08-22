@@ -86,7 +86,8 @@ class _TeacherAssignmentSubmissionsScreenState
                       children: [
                         Text(_error!, textAlign: TextAlign.center),
                         const SizedBox(height: 14),
-                        FilledButton(onPressed: _load, child: const Text('Try Again')),
+                        FilledButton(
+                            onPressed: _load, child: const Text('Try Again')),
                       ],
                     ),
                   ),
@@ -119,7 +120,8 @@ class _TeacherAssignmentSubmissionsScreenState
                           ),
                           child: const Column(
                             children: [
-                              Icon(Icons.inbox_outlined, size: 45, color: _muted),
+                              Icon(Icons.inbox_outlined,
+                                  size: 45, color: _muted),
                               SizedBox(height: 12),
                               Text(
                                 'No student submissions yet.',
@@ -147,21 +149,26 @@ class _TeacherAssignmentSubmissionsScreenState
                                 CircleAvatar(
                                   backgroundColor: _primary.withOpacity(.1),
                                   foregroundColor: _primary,
-                                  child: const Icon(Icons.person_outline_rounded),
+                                  child:
+                                      const Icon(Icons.person_outline_rounded),
                                 ),
                                 const SizedBox(width: 13),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        submission['full_name']?.toString() ?? 'Student',
-                                        style: const TextStyle(fontWeight: FontWeight.w800),
+                                        submission['full_name']?.toString() ??
+                                            'Student',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w800),
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
                                         '${submission['student_number'] ?? ''}  •  Attempt ${submission['attempt_number'] ?? 1}',
-                                        style: const TextStyle(color: _muted, fontSize: 12),
+                                        style: const TextStyle(
+                                            color: _muted, fontSize: 12),
                                       ),
                                     ],
                                   ),
@@ -170,16 +177,21 @@ class _TeacherAssignmentSubmissionsScreenState
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      submitted ? '$score / $total' : 'In progress',
+                                      submitted
+                                          ? '$score / $total'
+                                          : 'In progress',
                                       style: TextStyle(
-                                        color: submitted ? _primary : const Color(0xFFF57C32),
+                                        color: submitted
+                                            ? _primary
+                                            : const Color(0xFFF57C32),
                                         fontWeight: FontWeight.w800,
                                       ),
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
                                       submission['status']?.toString() ?? '',
-                                      style: const TextStyle(color: _muted, fontSize: 11),
+                                      style: const TextStyle(
+                                          color: _muted, fontSize: 11),
                                     ),
                                   ],
                                 ),

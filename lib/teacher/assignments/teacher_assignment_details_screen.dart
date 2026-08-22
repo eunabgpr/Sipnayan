@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'assignment_api.dart';
+import 'teacher_assignment_form_screen.dart';
 
 const Color _background = Color(0xFFFBFAF5);
 const Color _primary = Color(0xFF245E68);
@@ -91,8 +92,7 @@ class _TeacherAssignmentFormScreenState
     setState(() => _loading = true);
     try {
       final data = await _api.getTeacherAssignment(widget.assignmentId!);
-      final assignment =
-          Map<String, dynamic>.from(data['assignment'] as Map);
+      final assignment = Map<String, dynamic>.from(data['assignment'] as Map);
       final loadedQuestions = (assignment['questions'] as List<dynamic>? ?? [])
           .map((item) => _QuestionDraft.fromJson(
                 Map<String, dynamic>.from(item as Map),
@@ -145,7 +145,8 @@ class _TeacherAssignmentFormScreenState
     );
     if (time == null) return;
     setState(() {
-      _dueAt = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+      _dueAt =
+          DateTime(date.year, date.month, date.day, time.hour, time.minute);
     });
   }
 
@@ -275,7 +276,8 @@ class _TeacherAssignmentFormScreenState
                     items: _subjectTopics[_subject]!
                         .map((topic) => DropdownMenuItem(
                               value: topic,
-                              child: Text(topic, overflow: TextOverflow.ellipsis),
+                              child:
+                                  Text(topic, overflow: TextOverflow.ellipsis),
                             ))
                         .toList(),
                     onChanged: (topic) => setState(() => _topic = topic!),
@@ -589,4 +591,327 @@ class _QuestionDraft {
     explanation.dispose();
     points.dispose();
   }
+}
+
+class TeacherAssignmentDetailsScreen extends StatefulWidget {
+  const TeacherAssignmentDetailsScreen({
+    super.key,
+    required this.token,
+    required this.assignmentId,
+    this.classId,
+  });
+
+  final String token;
+  final int assignmentId;
+  final int? classId;
+
+  @override
+  State<TeacherAssignmentDetailsScreen> createState() =>
+      _TeacherAssignmentDetailsScreenState();
+}
+
+class _TeacherAssignmentDetailsScreenState
+    extends State<TeacherAssignmentDetailsScreen> {
+  late final AssignmentApi _api;
+  bool _loading = true;
+  String? _error;
+  Map<String, dynamic>? _assignment;
+
+  @override
+  void initState() {
+    super.initState();
+    _api = AssignmentApi(widget.token);
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data = await _api.getTeacherAssignment(widget.assignmentId);
+      final assignment = Map<String, dynamic>.from(data['assignment'] as Map);
+      if (!mounted) return;
+      setState(() {
+        _assignment = assignment;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _edit() async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TeacherAssignmentFormScreen(
+          token: widget.token,
+          classId: widget.classId,
+          assignmentId: widget.assignmentId,
+        ),
+      ),
+    );
+    if (changed == true) await _load();
+  }
+
+  Future<void> _viewSubmissions() async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TeacherAssignmentSubmissionsScreen(
+          token: widget.token,
+          assignmentId: widget.assignmentId,
+        ),
+      ),
+    );
+    if (changed == true) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _background,
+      appBar: AppBar(
+        backgroundColor: _background,
+        surfaceTintColor: _background,
+        title: const Text('Assignment Details'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? _DetailsMessage(
+                  message: _error!,
+                  onRetry: _load,
+                )
+              : _buildDetails(),
+      bottomNavigationBar: _assignment == null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _viewSubmissions,
+                        icon: const Icon(Icons.people_outline_rounded),
+                        label: const Text('Submissions'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _edit,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _primary,
+                        ),
+                        icon: const Icon(Icons.edit_rounded),
+                        label: const Text('Edit'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildDetails() {
+    final assignment = _assignment!;
+    final questions = (assignment['questions'] as List<dynamic>? ?? [])
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList();
+    final status = assignment['status']?.toString() ?? 'Draft';
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
+      children: [
+        _DetailsCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      assignment['title']?.toString() ?? 'Untitled Assignment',
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  _StatusLabel(status: status),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                '${assignment['subject'] ?? ''}  |  ${assignment['topic'] ?? ''}',
+                style: const TextStyle(
+                    color: _primary, fontWeight: FontWeight.w700),
+              ),
+              if ((assignment['instructions']?.toString() ?? '')
+                  .isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text(
+                  assignment['instructions'].toString(),
+                  style: const TextStyle(color: _muted, height: 1.45),
+                ),
+              ],
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  _InfoItem(
+                    icon: Icons.speed_rounded,
+                    text: assignment['difficulty']?.toString() ?? 'Easy',
+                  ),
+                  _InfoItem(
+                    icon: Icons.help_outline_rounded,
+                    text: '${questions.length} questions',
+                  ),
+                  _InfoItem(
+                    icon: Icons.repeat_rounded,
+                    text: '${assignment['max_attempts'] ?? 1} attempts',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        const Text(
+          'Questions',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 12),
+        if (questions.isEmpty)
+          const _DetailsCard(
+            child: Text('No questions have been added.'),
+          )
+        else
+          ...List.generate(
+            questions.length,
+            (index) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _DetailsCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Question ${index + 1}',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      questions[index]['question_text']?.toString() ?? '',
+                      style: const TextStyle(fontSize: 16, height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _DetailsCard extends StatelessWidget {
+  const _DetailsCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(17),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: _border),
+        ),
+        child: child,
+      );
+}
+
+class _StatusLabel extends StatelessWidget {
+  const _StatusLabel({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = status == 'Published' ? const Color(0xFF23855B) : _muted;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(.11),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        status,
+        style: TextStyle(color: color, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+class _InfoItem extends StatelessWidget {
+  const _InfoItem({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 17, color: _primary),
+          const SizedBox(width: 5),
+          Text(text, style: const TextStyle(color: _muted)),
+        ],
+      );
+}
+
+class _DetailsMessage extends StatelessWidget {
+  const _DetailsMessage({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline_rounded, size: 44, color: _muted),
+              const SizedBox(height: 12),
+              Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Try Again'),
+              ),
+            ],
+          ),
+        ),
+      );
 }

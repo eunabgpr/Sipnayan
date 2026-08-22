@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../teacher_assignment_submissions_screen.dart';
+import '../assignments/teacher_assignment_list_screen.dart';
 import '../reviewer/teacher_reviewer_list_screen.dart';
 
 const Color _background = Color(0xFFFBFAF5);
