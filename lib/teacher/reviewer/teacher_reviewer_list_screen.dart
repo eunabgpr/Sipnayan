@@ -22,19 +22,12 @@ const Map<String, List<String>> reviewerTopics = {
     'Percentages',
   ],
   'Algebra': [
-    'Variables & Expressions',
-    'Linear Equations',
-    'Inequalities',
-    'Quadratics',
-    'Functions',
+    'Quadratic Functions — Modeling, Graphing, and Transformations',
+    'Solving Quadratic Equations',
   ],
   'Geometry': [
-    'Basic Shapes',
-    'Angles',
-    'Perimeter',
-    'Area',
-    'Volume',
-    'Coordinate Geometry',
+    'Properties of Trapezoids and Kites',
+    'Triangle Congruence, CPCTC, and Two-Column Proofs',
   ],
   'Math Literacy': [
     'Money & Finance',
@@ -60,8 +53,7 @@ class TeacherReviewerListScreen extends StatefulWidget {
       _TeacherReviewerListScreenState();
 }
 
-class _TeacherReviewerListScreenState
-    extends State<TeacherReviewerListScreen> {
+class _TeacherReviewerListScreenState extends State<TeacherReviewerListScreen> {
   static const String baseUrl =
       'https://sipnayan-backend-production.up.railway.app';
 
@@ -609,13 +601,12 @@ class _TeacherReviewerListScreenState
                         children: [
                           _StatusChip(
                             label: published ? 'Published' : 'Draft',
-                            color: published
-                                ? const Color(0xFF27865A)
-                                : _muted,
+                            color: published ? const Color(0xFF27865A) : _muted,
                           ),
                           if (images.isNotEmpty)
                             _StatusChip(
-                              label: '${images.length} image${images.length == 1 ? '' : 's'}',
+                              label:
+                                  '${images.length} image${images.length == 1 ? '' : 's'}',
                               color: _primary,
                             ),
                         ],

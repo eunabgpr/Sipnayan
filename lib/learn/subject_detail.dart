@@ -274,28 +274,14 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
         return 'Understand proportional relationships';
       case 'Percentages':
         return 'Solve percentage-based problems';
-      case 'Variables & Expressions':
-        return 'Understand variables and simplify expressions';
-      case 'Linear Equations':
-        return 'Solve equations with one unknown value';
-      case 'Inequalities':
-        return 'Compare values and solve inequality statements';
-      case 'Quadratics':
-        return 'Explore quadratic equations and expressions';
-      case 'Functions':
-        return 'Understand inputs, outputs, and relationships';
-      case 'Basic Shapes':
-        return 'Identify and understand common geometric shapes';
-      case 'Angles':
-        return 'Measure and classify different types of angles';
-      case 'Perimeter':
-        return 'Find the distance around shapes';
-      case 'Area':
-        return 'Calculate the space inside two-dimensional shapes';
-      case 'Volume':
-        return 'Measure the space inside three-dimensional objects';
-      case 'Coordinate Geometry':
-        return 'Work with points and shapes on a coordinate plane';
+      case 'Quadratic Functions — Modeling, Graphing, and Transformations':
+        return 'Model, graph, and transform quadratic functions';
+      case 'Solving Quadratic Equations':
+        return 'Solve quadratic equations using different methods';
+      case 'Properties of Trapezoids and Kites':
+        return 'Study the sides, angles, and diagonals of trapezoids and kites';
+      case 'Triangle Congruence, CPCTC, and Two-Column Proofs':
+        return 'Prove triangle congruence and justify corresponding parts';
       case 'Money & Finance':
         return 'Apply mathematics to money and budgeting';
       case 'Graphs & Charts':
