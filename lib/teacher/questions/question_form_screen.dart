@@ -48,25 +48,19 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
       'Percentages',
     ],
     'Math Literacy': [
-      'Word Problems',
+      'Money & Finance',
+      'Graphs & Charts',
+      'Measurement',
       'Data Interpretation',
-      'Patterns',
-      'Problem Solving',
+      'Time & Schedules',
     ],
     'Geometry': [
-      'Lines and Angles',
-      'Triangles',
-      'Quadrilaterals',
-      'Perimeter',
-      'Area',
-      'Volume',
+      'Properties of Trapezoids and Kites',
+      'Triangle Congruence, CPCTC, and Two-Column Proofs',
     ],
     'Algebra': [
-      'Expressions',
-      'Linear Equations',
-      'Polynomials',
-      'Factoring',
-      'Functions',
+      'Quadratic Functions — Modeling, Graphing, and Transformations',
+      'Solving Quadratic Equations',
     ],
   };
 
@@ -333,6 +327,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                   const SizedBox(height: 20),
                   DropdownButtonFormField<String>(
                     value: _selectedSubject,
+                    isExpanded: true,
                     decoration: _fieldDecoration('Subject'),
                     items: _subjectTopics.keys.map((subject) {
                       return DropdownMenuItem<String>(
@@ -352,11 +347,16 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     value: _selectedTopic,
+                    isExpanded: true,
                     decoration: _fieldDecoration('Topic'),
                     items: _subjectTopics[_selectedSubject]!.map((topic) {
                       return DropdownMenuItem<String>(
                         value: topic,
-                        child: Text(topic),
+                        child: Text(
+                          topic,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       );
                     }).toList(),
                     onChanged: (value) {
