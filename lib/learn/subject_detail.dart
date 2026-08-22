@@ -537,7 +537,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useTwoColumns = constraints.maxWidth >= 430;
+        // Two columns fit comfortably on normal phone widths. Only stack the
+        // cards on unusually narrow layouts.
+        final useTwoColumns = constraints.maxWidth >= 260;
 
         final cards = [
           _StatCard(
@@ -568,6 +570,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
 
         if (!useTwoColumns) {
           return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (int index = 0; index < cards.length; index++) ...[
                 cards[index],
@@ -912,6 +915,7 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       constraints: const BoxConstraints(
         minHeight: 112,
       ),
