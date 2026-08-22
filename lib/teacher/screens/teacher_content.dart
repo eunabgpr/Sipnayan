@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../questions/question_list_screen.dart';
+import '../teacher_assignment_submissions_screen.dart';
 import '../reviewer/teacher_reviewer_list_screen.dart';
 
 const Color _background = Color(0xFFFBFAF5);
 const Color _surface = Color(0xFFFFFFFF);
-const Color _primary = Color(0xFF245E68);
 const Color _text = Color(0xFF171717);
 const Color _muted = Color(0xFF6F6B68);
 const Color _border = Color(0xFFE6E0D5);
@@ -43,21 +42,21 @@ class TeacherContent extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Manage practice questions and topic reviewers for your students.',
+                    'Manage class assignments and topic review notes.',
                     style: TextStyle(color: _muted, height: 1.4),
                   ),
                   const SizedBox(height: 24),
                   _ContentCard(
-                    icon: Icons.quiz_outlined,
-                    title: 'Practice Questions',
+                    icon: Icons.assignment_outlined,
+                    title: 'Assignments',
                     description:
-                        'Create, edit, and manage questions used during practice.',
+                        'Create question sets, publish them, and review student submissions.',
                     color: const Color(0xFF245E68),
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => QuestionListScreen(
+                          builder: (_) => TeacherAssignmentListScreen(
                             token: token,
                             classId: classId,
                           ),
