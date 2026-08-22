@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'question_screen.dart';
+import 'student_reviewer_list_screen.dart';
 
 const Color subjectBackground = Color(0xFFFBFAF5);
 const Color subjectSurface = Color(0xFFFFFFFF);
@@ -209,6 +210,26 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
     );
 
     await _fetchSubjectStats();
+  }
+
+  Future<void> _openReviewNotes(String topic) async {
+    final startPractice = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StudentReviewerListScreen(
+          token: widget.token,
+          subject: widget.subject,
+          topic: topic,
+          primaryColor: primaryColor,
+        ),
+      ),
+    );
+
+    if (startPractice == true && mounted) {
+      setState(() {
+        selectedTopic = topic;
+      });
+    }
   }
 
   IconData _subjectIcon() {
@@ -676,6 +697,28 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                               color: subjectMuted,
                               fontSize: 12,
                               height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          TextButton.icon(
+                            onPressed: () => _openReviewNotes(topic),
+                            style: TextButton.styleFrom(
+                              foregroundColor: primaryColor,
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              alignment: Alignment.centerLeft,
+                            ),
+                            icon: const Icon(
+                              Icons.auto_stories_outlined,
+                              size: 17,
+                            ),
+                            label: const Text(
+                              'Review Notes',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ],
