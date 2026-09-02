@@ -23,6 +23,7 @@ class _AdminUsersState extends State<AdminUsers> {
   String? _errorMessage;
 
   List<dynamic> _users = [];
+  List<dynamic> _classes = [];
 
   String _search = '';
   String _roleFilter = 'All';
@@ -31,41 +32,26 @@ class _AdminUsersState extends State<AdminUsers> {
   @override
   void initState() {
     super.initState();
-    _fetchUsers();
+    _loadData();
   }
 
-  Future<void> _fetchUsers() async {
+  Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
     try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/api/admin/users'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${widget.token}',
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-
+      await Future.wait([
+        _fetchUsers(),
+        _fetchClasses(),
+      ]);
+    } catch (error) {
+      if (mounted) {
         setState(() {
-          _users = data is List ? data : [];
-        });
-      } else {
-        final data = jsonDecode(response.body);
-
-        setState(() {
-          _errorMessage = data['message'] ?? 'Failed to load users.';
+          _errorMessage = 'Unable to connect to the server.';
         });
       }
-    } catch (error) {
-      setState(() {
-        _errorMessage = 'Unable to connect to the server.';
-      });
     } finally {
       if (mounted) {
         setState(() {
@@ -73,6 +59,62 @@ class _AdminUsersState extends State<AdminUsers> {
         });
       }
     }
+  }
+
+  Future<void> _fetchUsers() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/admin/users'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ${widget.token}',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+
+      if (mounted) {
+        setState(() {
+          _users = data is List ? data : [];
+        });
+      }
+
+      return;
+    }
+
+    final data = jsonDecode(response.body);
+
+    throw Exception(
+      data['message'] ?? 'Failed to load users.',
+    );
+  }
+
+  Future<void> _fetchClasses() async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/api/admin/classes'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ${widget.token}',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+
+      if (mounted) {
+        setState(() {
+          _classes = data is List ? data : [];
+        });
+      }
+
+      return;
+    }
+
+    final data = jsonDecode(response.body);
+
+    throw Exception(
+      data['message'] ?? 'Failed to load classes.',
+    );
   }
 
   List<dynamic> get _filteredUsers {
@@ -85,7 +127,7 @@ class _AdminUsersState extends State<AdminUsers> {
 
       final status = (user['status'] ?? '').toString();
 
-      final query = _search.toLowerCase();
+      final query = _search.trim().toLowerCase();
 
       final matchesSearch = name.contains(query) || number.contains(query);
 
@@ -97,6 +139,21 @@ class _AdminUsersState extends State<AdminUsers> {
     }).toList();
   }
 
+  String _classNameFromId(dynamic classId) {
+    if (classId == null) {
+      return 'No class';
+    }
+
+    for (final classItem in _classes) {
+      if (classItem['class_id'].toString() == classId.toString()) {
+        return '${classItem['grade_level']} - '
+            '${classItem['section']}';
+      }
+    }
+
+    return 'Class $classId';
+  }
+
   Future<void> _showCreateUserDialog() async {
     final studentNumberController = TextEditingController();
 
@@ -104,9 +161,8 @@ class _AdminUsersState extends State<AdminUsers> {
 
     final passwordController = TextEditingController();
 
-    final classIdController = TextEditingController();
-
     String selectedRole = 'Student';
+    int? selectedClassId;
 
     final result = await showDialog<bool>(
       context: context,
@@ -116,7 +172,7 @@ class _AdminUsersState extends State<AdminUsers> {
             return AlertDialog(
               title: const Text('Add User'),
               content: SizedBox(
-                width: 450,
+                width: 480,
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -147,7 +203,7 @@ class _AdminUsersState extends State<AdminUsers> {
                       ),
                       const SizedBox(height: 14),
                       DropdownButtonFormField<String>(
-                        value: selectedRole,
+                        initialValue: selectedRole,
                         decoration: const InputDecoration(
                           labelText: 'Role',
                           border: OutlineInputBorder(),
@@ -163,7 +219,9 @@ class _AdminUsersState extends State<AdminUsers> {
                           ),
                         ],
                         onChanged: (value) {
-                          if (value == null) return;
+                          if (value == null) {
+                            return;
+                          }
 
                           setDialogState(() {
                             selectedRole = value;
@@ -171,13 +229,39 @@ class _AdminUsersState extends State<AdminUsers> {
                         },
                       ),
                       const SizedBox(height: 14),
-                      TextField(
-                        controller: classIdController,
-                        keyboardType: TextInputType.number,
+                      DropdownButtonFormField<int?>(
+                        initialValue: selectedClassId,
+                        isExpanded: true,
                         decoration: const InputDecoration(
-                          labelText: 'Class ID (optional)',
+                          labelText: 'Class',
                           border: OutlineInputBorder(),
                         ),
+                        items: [
+                          const DropdownMenuItem<int?>(
+                            value: null,
+                            child: Text(
+                              'No class assigned',
+                            ),
+                          ),
+                          ..._classes.map(
+                            (classItem) {
+                              return DropdownMenuItem<int?>(
+                                value: classItem['class_id'],
+                                child: Text(
+                                  '${classItem['grade_level']} - '
+                                  '${classItem['section']} '
+                                  '(${classItem['school_year']})',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                        onChanged: (value) {
+                          setDialogState(() {
+                            selectedClassId = value;
+                          });
+                        },
                       ),
                     ],
                   ),
@@ -186,7 +270,10 @@ class _AdminUsersState extends State<AdminUsers> {
               actions: [
                 TextButton(
                   onPressed: () {
-                    Navigator.pop(dialogContext, false);
+                    Navigator.pop(
+                      dialogContext,
+                      false,
+                    );
                   },
                   child: const Text('Cancel'),
                 ),
@@ -201,7 +288,9 @@ class _AdminUsersState extends State<AdminUsers> {
                     if (studentNumber.isEmpty ||
                         fullName.isEmpty ||
                         password.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(
                         const SnackBar(
                           content: Text(
                             'Please complete all required fields.',
@@ -212,17 +301,12 @@ class _AdminUsersState extends State<AdminUsers> {
                       return;
                     }
 
-                    final classText = classIdController.text.trim();
-
-                    final classId =
-                        classText.isEmpty ? null : int.tryParse(classText);
-
                     final success = await _createUser(
                       studentNumber: studentNumber,
                       fullName: fullName,
                       password: password,
                       role: selectedRole,
-                      classId: classId,
+                      classId: selectedClassId,
                     );
 
                     if (success && dialogContext.mounted) {
@@ -233,7 +317,9 @@ class _AdminUsersState extends State<AdminUsers> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF245E68),
+                    backgroundColor: const Color(
+                      0xFF245E68,
+                    ),
                     foregroundColor: Colors.white,
                   ),
                   child: const Text('Create'),
@@ -245,8 +331,12 @@ class _AdminUsersState extends State<AdminUsers> {
       },
     );
 
+    studentNumberController.dispose();
+    fullNameController.dispose();
+    passwordController.dispose();
+
     if (result == true) {
-      await _fetchUsers();
+      await _loadData();
     }
   }
 
@@ -259,7 +349,9 @@ class _AdminUsersState extends State<AdminUsers> {
   }) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/api/admin/users'),
+        Uri.parse(
+          '$baseUrl/api/admin/users',
+        ),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ${widget.token}',
@@ -315,7 +407,292 @@ class _AdminUsersState extends State<AdminUsers> {
     }
   }
 
-  Future<void> _toggleStatus(dynamic user) async {
+  Future<void> _showEditUserDialog(
+    dynamic user,
+  ) async {
+    final studentNumberController = TextEditingController(
+      text: user['student_number']?.toString() ?? '',
+    );
+
+    final fullNameController = TextEditingController(
+      text: user['full_name']?.toString() ?? '',
+    );
+
+    String selectedRole = user['role']?.toString() ?? 'Student';
+
+    String selectedStatus = user['status']?.toString() ?? 'Active';
+
+    int? selectedClassId;
+
+    if (user['class_id'] != null) {
+      selectedClassId = int.tryParse(
+        user['class_id'].toString(),
+      );
+    }
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Edit User'),
+              content: SizedBox(
+                width: 480,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: studentNumberController,
+                        decoration: const InputDecoration(
+                          labelText: 'Student / Employee Number',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(
+                        height: 14,
+                      ),
+                      TextField(
+                        controller: fullNameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Full Name',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(
+                        height: 14,
+                      ),
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedRole,
+                        decoration: const InputDecoration(
+                          labelText: 'Role',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'Student',
+                            child: Text(
+                              'Student',
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Teacher',
+                            child: Text(
+                              'Teacher',
+                            ),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value == null) {
+                            return;
+                          }
+
+                          setDialogState(() {
+                            selectedRole = value;
+                          });
+                        },
+                      ),
+                      const SizedBox(
+                        height: 14,
+                      ),
+                      DropdownButtonFormField<int?>(
+                        initialValue: selectedClassId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Class',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: [
+                          const DropdownMenuItem<int?>(
+                            value: null,
+                            child: Text(
+                              'No class assigned',
+                            ),
+                          ),
+                          ..._classes.map(
+                            (classItem) {
+                              return DropdownMenuItem<int?>(
+                                value: classItem['class_id'],
+                                child: Text(
+                                  '${classItem['grade_level']} - '
+                                  '${classItem['section']} '
+                                  '(${classItem['school_year']})',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                        onChanged: (value) {
+                          setDialogState(() {
+                            selectedClassId = value;
+                          });
+                        },
+                      ),
+                      const SizedBox(
+                        height: 14,
+                      ),
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedStatus,
+                        decoration: const InputDecoration(
+                          labelText: 'Status',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'Active',
+                            child: Text(
+                              'Active',
+                            ),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Inactive',
+                            child: Text(
+                              'Inactive',
+                            ),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value == null) {
+                            return;
+                          }
+
+                          setDialogState(() {
+                            selectedStatus = value;
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(
+                      dialogContext,
+                      false,
+                    );
+                  },
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    final success = await _updateUser(
+                      userId: user['user_id'],
+                      studentNumber: studentNumberController.text.trim(),
+                      fullName: fullNameController.text.trim(),
+                      role: selectedRole,
+                      classId: selectedClassId,
+                      status: selectedStatus,
+                    );
+
+                    if (success && dialogContext.mounted) {
+                      Navigator.pop(
+                        dialogContext,
+                        true,
+                      );
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(
+                      0xFF245E68,
+                    ),
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    studentNumberController.dispose();
+    fullNameController.dispose();
+
+    if (result == true) {
+      await _loadData();
+    }
+  }
+
+  Future<bool> _updateUser({
+    required dynamic userId,
+    required String studentNumber,
+    required String fullName,
+    required String role,
+    required String status,
+    int? classId,
+  }) async {
+    if (studentNumber.isEmpty || fullName.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Student/employee number and full name are required.',
+            ),
+          ),
+        );
+      }
+
+      return false;
+    }
+
+    try {
+      final response = await http.put(
+        Uri.parse(
+          '$baseUrl/api/admin/users/$userId',
+        ),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${widget.token}',
+        },
+        body: jsonEncode({
+          'student_number': studentNumber,
+          'full_name': fullName,
+          'role': role,
+          'class_id': classId,
+          'status': status,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                data['message'] ?? 'User updated successfully.',
+              ),
+            ),
+          );
+        }
+
+        return true;
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              data['message'] ?? 'Failed to update user.',
+            ),
+          ),
+        );
+      }
+
+      return false;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  Future<void> _toggleStatus(
+    dynamic user,
+  ) async {
     final currentStatus = (user['status'] ?? 'Active').toString();
 
     final newStatus = currentStatus == 'Active' ? 'Inactive' : 'Active';
@@ -323,7 +700,8 @@ class _AdminUsersState extends State<AdminUsers> {
     try {
       final response = await http.patch(
         Uri.parse(
-          '$baseUrl/api/admin/users/${user['user_id']}/status',
+          '$baseUrl/api/admin/users/'
+          '${user['user_id']}/status',
         ),
         headers: {
           'Content-Type': 'application/json',
@@ -347,7 +725,7 @@ class _AdminUsersState extends State<AdminUsers> {
           );
         }
 
-        await _fetchUsers();
+        await _loadData();
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -372,25 +750,34 @@ class _AdminUsersState extends State<AdminUsers> {
     }
   }
 
-  Future<void> _deleteUser(dynamic user) async {
+  Future<void> _deleteUser(
+    dynamic user,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Delete User'),
           content: Text(
-            'Permanently delete ${user['full_name']}?',
+            'Permanently delete '
+            '${user['full_name']}?',
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(dialogContext, false);
+                Navigator.pop(
+                  dialogContext,
+                  false,
+                );
               },
               child: const Text('Cancel'),
             ),
             ElevatedButton(
               onPressed: () {
-                Navigator.pop(dialogContext, true);
+                Navigator.pop(
+                  dialogContext,
+                  true,
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.redAccent,
@@ -410,7 +797,8 @@ class _AdminUsersState extends State<AdminUsers> {
     try {
       final response = await http.delete(
         Uri.parse(
-          '$baseUrl/api/admin/users/${user['user_id']}',
+          '$baseUrl/api/admin/users/'
+          '${user['user_id']}',
         ),
         headers: {
           'Content-Type': 'application/json',
@@ -431,7 +819,7 @@ class _AdminUsersState extends State<AdminUsers> {
           );
         }
 
-        await _fetchUsers();
+        await _loadData();
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -457,7 +845,9 @@ class _AdminUsersState extends State<AdminUsers> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+    BuildContext context,
+  ) {
     final users = _filteredUsers;
 
     return Scaffold(
@@ -474,7 +864,7 @@ class _AdminUsersState extends State<AdminUsers> {
         ),
         actions: [
           IconButton(
-            onPressed: _fetchUsers,
+            onPressed: _loadData,
             icon: const Icon(
               Icons.refresh,
               color: Color(0xFF245E68),
@@ -486,7 +876,9 @@ class _AdminUsersState extends State<AdminUsers> {
         onPressed: _showCreateUserDialog,
         backgroundColor: const Color(0xFF245E68),
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.person_add_alt_1),
+        icon: const Icon(
+          Icons.person_add_alt_1,
+        ),
         label: const Text('Add User'),
       ),
       body: _isLoading
@@ -498,7 +890,7 @@ class _AdminUsersState extends State<AdminUsers> {
           : _errorMessage != null
               ? _buildError()
               : RefreshIndicator(
-                  onRefresh: _fetchUsers,
+                  onRefresh: _loadData,
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(
                       20,
@@ -516,20 +908,28 @@ class _AdminUsersState extends State<AdminUsers> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildFilters(),
-                              const SizedBox(height: 24),
+                              const SizedBox(
+                                height: 24,
+                              ),
                               Text(
                                 '${users.length} users',
                                 style: const TextStyle(
                                   fontSize: 14,
-                                  color: Color(0xFF6F6B68),
+                                  color: Color(
+                                    0xFF6F6B68,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(
+                                height: 12,
+                              ),
                               if (users.isEmpty)
                                 _buildEmptyState()
                               else
                                 ...users.map(
-                                  (user) => _buildUserCard(user),
+                                  (user) => _buildUserCard(
+                                    user,
+                                  ),
                                 ),
                             ],
                           ),
@@ -552,29 +952,37 @@ class _AdminUsersState extends State<AdminUsers> {
           },
           decoration: InputDecoration(
             hintText: 'Search name or student/employee number...',
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: const Icon(
+              Icons.search,
+            ),
             filled: true,
             fillColor: Colors.white,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(
+                14,
+              ),
               borderSide: const BorderSide(
                 color: Color(0xFFE6E0D5),
               ),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(
+                14,
+              ),
               borderSide: const BorderSide(
                 color: Color(0xFFE6E0D5),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(
+          height: 12,
+        ),
         Row(
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: _roleFilter,
+                initialValue: _roleFilter,
                 decoration: const InputDecoration(
                   labelText: 'Role',
                   border: OutlineInputBorder(),
@@ -582,19 +990,27 @@ class _AdminUsersState extends State<AdminUsers> {
                 items: const [
                   DropdownMenuItem(
                     value: 'All',
-                    child: Text('All Roles'),
+                    child: Text(
+                      'All Roles',
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'Student',
-                    child: Text('Students'),
+                    child: Text(
+                      'Students',
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'Teacher',
-                    child: Text('Teachers'),
+                    child: Text(
+                      'Teachers',
+                    ),
                   ),
                 ],
                 onChanged: (value) {
-                  if (value == null) return;
+                  if (value == null) {
+                    return;
+                  }
 
                   setState(() {
                     _roleFilter = value;
@@ -602,10 +1018,12 @@ class _AdminUsersState extends State<AdminUsers> {
                 },
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(
+              width: 12,
+            ),
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: _statusFilter,
+                initialValue: _statusFilter,
                 decoration: const InputDecoration(
                   labelText: 'Status',
                   border: OutlineInputBorder(),
@@ -613,19 +1031,27 @@ class _AdminUsersState extends State<AdminUsers> {
                 items: const [
                   DropdownMenuItem(
                     value: 'All',
-                    child: Text('All Status'),
+                    child: Text(
+                      'All Status',
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'Active',
-                    child: Text('Active'),
+                    child: Text(
+                      'Active',
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'Inactive',
-                    child: Text('Inactive'),
+                    child: Text(
+                      'Inactive',
+                    ),
                   ),
                 ],
                 onChanged: (value) {
-                  if (value == null) return;
+                  if (value == null) {
+                    return;
+                  }
 
                   setState(() {
                     _statusFilter = value;
@@ -639,31 +1065,54 @@ class _AdminUsersState extends State<AdminUsers> {
     );
   }
 
-  Widget _buildUserCard(dynamic user) {
+  Widget _buildUserCard(
+    dynamic user,
+  ) {
     final role = (user['role'] ?? '').toString();
+
     final status = (user['status'] ?? '').toString();
 
+    final className = _classNameFromId(
+      user['class_id'],
+    );
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(18),
+      margin: const EdgeInsets.only(
+        bottom: 12,
+      ),
+      padding: const EdgeInsets.all(
+        18,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(
+          16,
+        ),
         border: Border.all(
-          color: const Color(0xFFE6E0D5),
+          color: const Color(
+            0xFFE6E0D5,
+          ),
         ),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 24,
-            backgroundColor: const Color(0xFF245E68).withOpacity(0.10),
+            backgroundColor: const Color(
+              0xFF245E68,
+            ).withOpacity(
+              0.10,
+            ),
             child: Icon(
               role == 'Teacher' ? Icons.person_outline : Icons.school_outlined,
-              color: const Color(0xFF245E68),
+              color: const Color(
+                0xFF245E68,
+              ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(
+            width: 16,
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -673,17 +1122,25 @@ class _AdminUsersState extends State<AdminUsers> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF171717),
+                    color: Color(
+                      0xFF171717,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(
+                  height: 4,
+                ),
                 Text(
                   user['student_number'] ?? '',
                   style: const TextStyle(
-                    color: Color(0xFF6F6B68),
+                    color: Color(
+                      0xFF6F6B68,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(
+                  height: 6,
+                ),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
@@ -692,7 +1149,7 @@ class _AdminUsersState extends State<AdminUsers> {
                     _chip(status),
                     if (user['class_id'] != null)
                       _chip(
-                        'Class ${user['class_id']}',
+                        className,
                       ),
                   ],
                 ),
@@ -701,15 +1158,41 @@ class _AdminUsersState extends State<AdminUsers> {
           ),
           PopupMenuButton<String>(
             onSelected: (value) {
+              if (value == 'edit') {
+                _showEditUserDialog(
+                  user,
+                );
+              }
+
               if (value == 'status') {
-                _toggleStatus(user);
+                _toggleStatus(
+                  user,
+                );
               }
 
               if (value == 'delete') {
-                _deleteUser(user);
+                _deleteUser(
+                  user,
+                );
               }
             },
             itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.edit_outlined,
+                    ),
+                    SizedBox(
+                      width: 10,
+                    ),
+                    Text(
+                      'Edit',
+                    ),
+                  ],
+                ),
+              ),
               PopupMenuItem(
                 value: 'status',
                 child: Row(
@@ -719,7 +1202,9 @@ class _AdminUsersState extends State<AdminUsers> {
                           ? Icons.pause_circle_outline
                           : Icons.check_circle_outline,
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(
+                      width: 10,
+                    ),
                     Text(
                       status == 'Active' ? 'Deactivate' : 'Activate',
                     ),
@@ -734,7 +1219,9 @@ class _AdminUsersState extends State<AdminUsers> {
                       Icons.delete_outline,
                       color: Colors.redAccent,
                     ),
-                    SizedBox(width: 10),
+                    SizedBox(
+                      width: 10,
+                    ),
                     Text(
                       'Delete',
                       style: TextStyle(
@@ -751,22 +1238,30 @@ class _AdminUsersState extends State<AdminUsers> {
     );
   }
 
-  Widget _chip(String text) {
+  Widget _chip(
+    String text,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: 10,
         vertical: 5,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F0E9),
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(
+          0xFFF3F0E9,
+        ),
+        borderRadius: BorderRadius.circular(
+          20,
+        ),
       ),
       child: Text(
         text,
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF54504D),
+          color: Color(
+            0xFF54504D,
+          ),
         ),
       ),
     );
@@ -775,12 +1270,18 @@ class _AdminUsersState extends State<AdminUsers> {
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(40),
+      padding: const EdgeInsets.all(
+        40,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(
+          16,
+        ),
         border: Border.all(
-          color: const Color(0xFFE6E0D5),
+          color: const Color(
+            0xFFE6E0D5,
+          ),
         ),
       ),
       child: const Column(
@@ -788,9 +1289,13 @@ class _AdminUsersState extends State<AdminUsers> {
           Icon(
             Icons.people_outline,
             size: 48,
-            color: Color(0xFF9B9691),
+            color: Color(
+              0xFF9B9691,
+            ),
           ),
-          SizedBox(height: 14),
+          SizedBox(
+            height: 14,
+          ),
           Text(
             'No users found.',
             style: TextStyle(
@@ -806,7 +1311,9 @@ class _AdminUsersState extends State<AdminUsers> {
   Widget _buildError() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(
+          24,
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -815,15 +1322,21 @@ class _AdminUsersState extends State<AdminUsers> {
               size: 48,
               color: Colors.redAccent,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(
+              height: 14,
+            ),
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(
+              height: 16,
+            ),
             ElevatedButton(
-              onPressed: _fetchUsers,
-              child: const Text('Try Again'),
+              onPressed: _loadData,
+              child: const Text(
+                'Try Again',
+              ),
             ),
           ],
         ),
