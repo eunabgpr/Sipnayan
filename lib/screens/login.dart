@@ -8,493 +8,624 @@ import '../teacher/navigation/teacher_navigation.dart';
 import '../admin/admin_navigation.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({
-    super.key,
-  });
+  const LoginScreen({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  static const String baseUrl =
-      'https://sipnayan-backend-production.up.railway.app';
+  final _formKey = GlobalKey<FormState>();
 
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final _studentNumberController = TextEditingController();
+  final _passwordController = TextEditingController();
 
-  final TextEditingController _studentNumberController =
-      TextEditingController();
-
-  final TextEditingController _passwordController = TextEditingController();
-
-  bool _isLoading = false;
+  bool _loading = false;
   bool _obscurePassword = true;
-
-  @override
-  void dispose() {
-    _studentNumberController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    FocusScope.of(context).unfocus();
-
     setState(() {
-      _isLoading = true;
+      _loading = true;
     });
 
     try {
       final response = await http.post(
         Uri.parse(
-          '$baseUrl/api/auth/login',
+          'https://sipnayan-backend-production.up.railway.app/api/auth/login',
         ),
         headers: {
           'Content-Type': 'application/json',
         },
         body: jsonEncode({
           'student_number': _studentNumberController.text.trim(),
-          'password': _passwordController.text,
+          'password': _passwordController.text.trim(),
         }),
       );
 
-      dynamic decoded;
+      final dynamic decodedBody = jsonDecode(response.body);
 
-      try {
-        decoded = jsonDecode(response.body);
-      } catch (_) {
-        if (!mounted) return;
-
-        _showMessage(
-          'Invalid response from server.',
+      if (decodedBody is! Map<String, dynamic>) {
+        throw Exception(
+          'Invalid response from the server.',
         );
-
-        return;
       }
 
-      if (response.statusCode != 200) {
-        String message = 'Login failed.';
-
-        if (decoded is Map && decoded['message'] != null) {
-          message = decoded['message'].toString();
-        }
-
-        if (!mounted) return;
-
-        _showMessage(message);
-
-        return;
-      }
-
-      if (decoded is! Map) {
-        if (!mounted) return;
-
-        _showMessage(
-          'Invalid login response.',
-        );
-
-        return;
-      }
-
-      final Map<String, dynamic> responseData =
-          Map<String, dynamic>.from(decoded);
-
-      /*
-       * Supports either response:
-       *
-       * {
-       *   "token": "...",
-       *   "user_id": 1,
-       *   "role": "Student",
-       *   "full_name": "...",
-       *   "class_id": 1
-       * }
-       *
-       * OR:
-       *
-       * {
-       *   "token": "...",
-       *   "user": {
-       *      "user_id": 1,
-       *      "role": "Student",
-       *      "full_name": "...",
-       *      "class_id": 1
-       *   }
-       * }
-       */
-
-      final String token = responseData['token']?.toString() ?? '';
-
-      Map<String, dynamic> userData;
-
-      if (responseData['user'] is Map) {
-        userData = Map<String, dynamic>.from(
-          responseData['user'],
-        );
-      } else {
-        userData = responseData;
-      }
-
-      final String role = userData['role']?.toString() ?? '';
-
-      final String fullName = userData['full_name']?.toString() ?? '';
-
-      final int? userId = _toInt(
-        userData['user_id'] ?? userData['id'],
-      );
-
-      final int? classId = _toInt(
-        userData['class_id'],
-      );
-
-      if (token.isEmpty) {
-        if (!mounted) return;
-
-        _showMessage(
-          'No authentication token was returned.',
-        );
-
-        return;
-      }
+      final Map<String, dynamic> data = decodedBody;
 
       if (!mounted) {
         return;
       }
 
-      // ============================
-      // STUDENT LOGIN
-      // ============================
-      if (role == 'Student') {
-        if (userId == null) {
-          _showMessage(
-            'Student ID was not returned.',
+      if (response.statusCode == 200) {
+        final dynamic userData = data['user'];
+
+        if (userData is! Map) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Invalid user data received.',
+              ),
+            ),
           );
 
           return;
         }
 
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => NavigationPage(
-              studentId: userId,
-              token: token,
-            ),
-          ),
-          (route) => false,
+        final Map<String, dynamic> user = Map<String, dynamic>.from(
+          userData,
         );
 
-        return;
-      }
+        final String role = user['role']?.toString().trim() ?? '';
 
-      // ============================
-      // TEACHER LOGIN
-      // ============================
-      if (role == 'Teacher') {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => TeacherNavigation(
-              token: token,
-              teacherName: fullName,
-              classId: classId,
-            ),
-          ),
-          (route) => false,
+        final String token = data['token']?.toString().trim() ?? '';
+
+        final int? userId = int.tryParse(
+          user['user_id']?.toString() ?? '',
         );
 
-        return;
-      }
-
-      // ============================
-      // ADMIN LOGIN
-      // ============================
-      if (role == 'Admin') {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => AdminNavigation(
-              token: token,
-            ),
-          ),
-          (route) => false,
+        final int? classId = int.tryParse(
+          user['class_id']?.toString() ?? '',
         );
 
-        return;
-      }
+        final String fullName = user['full_name']?.toString() ?? 'User';
 
-      _showMessage(
-        'Unsupported account role: $role',
-      );
-    } catch (error) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Welcome $fullName!',
+            ),
+          ),
+        );
+
+        // =========================
+        // ADMIN
+        // =========================
+        if (role.toLowerCase() == 'admin') {
+          if (token.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Invalid admin login response.',
+                ),
+              ),
+            );
+
+            return;
+          }
+
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AdminNavigation(
+                token: token,
+              ),
+            ),
+          );
+
+          return;
+        }
+
+        // =========================
+        // TEACHER
+        // =========================
+        if (role.toLowerCase() == 'teacher') {
+          if (token.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Invalid teacher login response.',
+                ),
+              ),
+            );
+
+            return;
+          }
+
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => TeacherNavigation(
+                teacherName: fullName,
+                classId: classId,
+                token: token,
+              ),
+            ),
+          );
+
+          return;
+        }
+
+        // =========================
+        // STUDENT
+        // =========================
+        if (role.toLowerCase() == 'student') {
+          if (userId == null || token.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Invalid student login response.',
+                ),
+              ),
+            );
+
+            return;
+          }
+
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => NavigationPage(
+                studentId: userId,
+                token: token,
+              ),
+            ),
+          );
+
+          return;
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Unsupported account role: $role',
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              data['message']?.toString() ?? 'Login failed.',
+            ),
+          ),
+        );
+      }
+    } on FormatException {
       if (!mounted) {
         return;
       }
 
-      _showMessage(
-        'Unable to connect to the server.',
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'The server returned an invalid response.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Connection error: $e',
+          ),
+        ),
       );
     } finally {
       if (mounted) {
         setState(() {
-          _isLoading = false;
+          _loading = false;
         });
       }
     }
   }
 
-  int? _toInt(dynamic value) {
-    if (value == null) {
-      return null;
-    }
+  @override
+  void dispose() {
+    _studentNumberController.dispose();
+    _passwordController.dispose();
 
-    if (value is int) {
-      return value;
-    }
+    super.dispose();
+  }
 
-    return int.tryParse(
-      value.toString(),
+  InputDecoration _loginInputDecoration({
+    required String hintText,
+    required IconData prefixIcon,
+    required Color fieldColor,
+    required Color borderColor,
+    required Color primaryColor,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      prefixIcon: Icon(prefixIcon),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: fieldColor,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(
+          18,
+        ),
+        borderSide: BorderSide(
+          color: borderColor,
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(
+          18,
+        ),
+        borderSide: BorderSide(
+          color: primaryColor,
+          width: 1.8,
+        ),
+      ),
     );
   }
 
-  void _showMessage(String message) {
-    if (!mounted) {
-      return;
-    }
-
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-        ),
-      );
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+    BuildContext context,
+  ) {
+    const Color backgroundColor = Color(0xFFFBFAF5);
+
+    const Color cardColor = Color(0xFFFFFFFF);
+
+    const Color primaryColor = Color(0xFF98B7BD);
+
+    const Color darkTextColor = Color(0xFF171717);
+
+    const Color secondaryTextColor = Color(0xFF737373);
+
+    const Color borderColor = Color(0xFFE4E1D8);
+
+    const Color fieldColor = Color(0xFFFEFDF9);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFBFAF5),
+      backgroundColor: backgroundColor,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 440,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: 28,
               ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Icon(
-                      Icons.calculate_outlined,
-                      size: 72,
-                      color: Color(0xFF245E68),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 56,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 430,
                     ),
-                    const SizedBox(
-                      height: 20,
-                    ),
-                    const Text(
-                      'Sipnayan',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 34,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF171717),
-                      ),
-                    ),
-                    const SizedBox(
-                      height: 8,
-                    ),
-                    const Text(
-                      'Sign in to continue',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: Color(0xFF6F6B68),
-                      ),
-                    ),
-                    const SizedBox(
-                      height: 36,
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(
-                        24,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(
-                          20,
-                        ),
-                        border: Border.all(
-                          color: const Color(
-                            0xFFE6E0D5,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 82,
+                          height: 82,
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFFF1F4F1,
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              26,
+                            ),
+                            border: Border.all(
+                              color: const Color(
+                                0xFFD7E1DF,
+                              ),
+                              width: 1.5,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Text(
+                            '🧮',
+                            style: TextStyle(
+                              fontSize: 38,
+                            ),
                           ),
                         ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          TextFormField(
-                            controller: _studentNumberController,
-                            textInputAction: TextInputAction.next,
-                            decoration: InputDecoration(
-                              labelText: 'Student / Employee Number',
-                              hintText: 'Enter your account number',
-                              prefixIcon: const Icon(
-                                Icons.badge_outlined,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  12,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  12,
-                                ),
-                                borderSide: const BorderSide(
-                                  color: Color(
-                                    0xFFE6E0D5,
-                                  ),
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  12,
-                                ),
-                                borderSide: const BorderSide(
-                                  color: Color(
-                                    0xFF245E68,
-                                  ),
-                                  width: 2,
-                                ),
-                              ),
+                        const SizedBox(
+                          height: 22,
+                        ),
+                        const Text(
+                          'X.L.N.S.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: darkTextColor,
+                            fontSize: 38,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                        const SizedBox(
+                          height: 8,
+                        ),
+                        const Text(
+                          'Welcome back! Continue your mathematics journey.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: secondaryTextColor,
+                            fontSize: 16,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(
+                          height: 34,
+                        ),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(
+                            24,
+                            28,
+                            24,
+                            24,
+                          ),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(
+                              28,
                             ),
-                            validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
-                                return 'Please enter your account number.';
-                              }
-
-                              return null;
-                            },
-                          ),
-                          const SizedBox(
-                            height: 18,
-                          ),
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            textInputAction: TextInputAction.done,
-                            onFieldSubmitted: (_) {
-                              if (!_isLoading) {
-                                _login();
-                              }
-                            },
-                            decoration: InputDecoration(
-                              labelText: 'Password',
-                              prefixIcon: const Icon(
-                                Icons.lock_outline,
-                              ),
-                              suffixIcon: IconButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _obscurePassword = !_obscurePassword;
-                                  });
-                                },
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                ),
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  12,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  12,
-                                ),
-                                borderSide: const BorderSide(
-                                  color: Color(
-                                    0xFFE6E0D5,
-                                  ),
-                                ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(
-                                  12,
-                                ),
-                                borderSide: const BorderSide(
-                                  color: Color(
-                                    0xFF245E68,
-                                  ),
-                                  width: 2,
-                                ),
-                              ),
+                            border: Border.all(
+                              color: borderColor,
+                              width: 1.2,
                             ),
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter your password.';
-                              }
-
-                              return null;
-                            },
                           ),
-                          const SizedBox(
-                            height: 24,
-                          ),
-                          SizedBox(
-                            height: 52,
-                            child: ElevatedButton(
-                              onPressed: _isLoading ? null : _login,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(
-                                  0xFF245E68,
-                                ),
-                                foregroundColor: Colors.white,
-                                disabledBackgroundColor: const Color(
-                                  0xFF245E68,
-                                ).withOpacity(
-                                  0.5,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    12,
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Text(
+                                  'User Number',
+                                  style: TextStyle(
+                                    color: secondaryTextColor,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ),
-                              child: _isLoading
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : const Text(
-                                      'Sign In',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
+                                const SizedBox(
+                                  height: 10,
+                                ),
+                                TextFormField(
+                                  controller: _studentNumberController,
+                                  textInputAction: TextInputAction.next,
+                                  style: const TextStyle(
+                                    color: darkTextColor,
+                                    fontSize: 16,
+                                  ),
+                                  decoration: _loginInputDecoration(
+                                    hintText:
+                                        'Enter your student number or teacher number',
+                                    prefixIcon: Icons.person_outline_rounded,
+                                    fieldColor: fieldColor,
+                                    borderColor: borderColor,
+                                    primaryColor: primaryColor,
+                                  ),
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return 'Enter your student number or teacher number';
+                                    }
+
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(
+                                  height: 20,
+                                ),
+                                const Text(
+                                  'Password',
+                                  style: TextStyle(
+                                    color: secondaryTextColor,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(
+                                  height: 10,
+                                ),
+                                TextFormField(
+                                  controller: _passwordController,
+                                  obscureText: _obscurePassword,
+                                  textInputAction: TextInputAction.done,
+                                  style: const TextStyle(
+                                    color: darkTextColor,
+                                    fontSize: 16,
+                                  ),
+                                  onFieldSubmitted: (_) {
+                                    if (!_loading) {
+                                      _login();
+                                    }
+                                  },
+                                  decoration: _loginInputDecoration(
+                                    hintText: 'Enter password',
+                                    prefixIcon: Icons.lock_outline_rounded,
+                                    fieldColor: fieldColor,
+                                    borderColor: borderColor,
+                                    primaryColor: primaryColor,
+                                    suffixIcon: IconButton(
+                                      onPressed: () {
+                                        setState(
+                                          () {
+                                            _obscurePassword =
+                                                !_obscurePassword;
+                                          },
+                                        );
+                                      },
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                        color: secondaryTextColor,
                                       ),
                                     ),
+                                  ),
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return 'Enter password';
+                                    }
+
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(
+                                  height: 26,
+                                ),
+                                SizedBox(
+                                  height: 58,
+                                  child: ElevatedButton(
+                                    onPressed: _loading ? null : _login,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: primaryColor,
+                                      foregroundColor: Colors.white,
+                                      disabledBackgroundColor:
+                                          primaryColor.withOpacity(
+                                        0.6,
+                                      ),
+                                      disabledForegroundColor: Colors.white,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          18,
+                                        ),
+                                      ),
+                                    ),
+                                    child: _loading
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: CircularProgressIndicator(
+                                              color: Colors.white,
+                                              strokeWidth: 2.5,
+                                            ),
+                                          )
+                                        : const Text(
+                                            'Sign In',
+                                            style: TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(
+                                  height: 24,
+                                ),
+                                const Row(
+                                  children: [
+                                    Expanded(
+                                      child: Divider(
+                                        color: borderColor,
+                                        thickness: 1,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                      ),
+                                      child: Text(
+                                        'or',
+                                        style: TextStyle(
+                                          color: secondaryTextColor,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Divider(
+                                        color: borderColor,
+                                        thickness: 1,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(
+                                  height: 24,
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 16,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: fieldColor,
+                                    borderRadius: BorderRadius.circular(
+                                      18,
+                                    ),
+                                    border: Border.all(
+                                      color: borderColor,
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.help_outline_rounded,
+                                        color: secondaryTextColor,
+                                        size: 22,
+                                      ),
+                                      SizedBox(
+                                        width: 12,
+                                      ),
+                                      Expanded(
+                                        child: Text(
+                                          'Need help accessing your account?\nPlease contact your teacher or administrator.',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            color: secondaryTextColor,
+                                            fontSize: 13,
+                                            height: 1.5,
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: 22,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(
+                                  height: 22,
+                                ),
+                                const Text(
+                                  'X.L.N.S. v1.0',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: secondaryTextColor,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
