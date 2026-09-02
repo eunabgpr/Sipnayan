@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'admin_dashboard.dart';
 import 'admin_users.dart';
 import 'admin_classes.dart';
+import 'admin_profile.dart';
 
 class AdminNavigation extends StatefulWidget {
   final String token;
@@ -33,6 +34,9 @@ class _AdminNavigationState extends State<AdminNavigation> {
         token: widget.token,
       ),
       AdminClasses(
+        token: widget.token,
+      ),
+      AdminProfile(
         token: widget.token,
       ),
     ];
@@ -70,6 +74,11 @@ class _AdminNavigationState extends State<AdminNavigation> {
             icon: Icon(Icons.class_outlined),
             activeIcon: Icon(Icons.class_),
             label: 'Classes',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
+            label: 'Profile',
           ),
         ],
       ),
