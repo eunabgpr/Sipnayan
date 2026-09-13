@@ -140,11 +140,11 @@ class _LeaderboardStudent {
           : 'Student',
       totalXp: int.tryParse(json['total_exp']?.toString() ?? '') ?? 0,
       currentLevel: int.tryParse(json['current_level']?.toString() ?? '') ?? 1,
-        badges: (json['badges'] is List)
+      badges: (json['badges'] is List)
           ? (json['badges'] as List)
-            .whereType<Map>()
-            .map((badge) => Map<String, dynamic>.from(badge))
-            .toList()
+              .whereType<Map>()
+              .map((badge) => Map<String, dynamic>.from(badge))
+              .toList()
           : const <Map<String, dynamic>>[],
       isCurrentUser: json['is_current_user'] == true ||
           json['is_current_user']?.toString() == '1',
@@ -1262,7 +1262,8 @@ class _EarnedBadgeChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.workspace_premium_rounded, size: 12, color: Color(0xFFB7791F)),
+          const Icon(Icons.workspace_premium_rounded,
+              size: 12, color: Color(0xFFB7791F)),
           const SizedBox(width: 3),
           Text(
             name,
