@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../config/aoi_config.dart';
+import '../services/offline_practice_service.dart';
 import 'result_screen.dart';
 import 'widgets/geometry_diagram.dart';
 
@@ -55,12 +56,10 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
   String? _errorMessage;
 
-  String get baseUrl {
-    if (kIsWeb) {
-      return 'https://sipnayan-backend-production.up.railway.app';
-    }
+  final _offlinePractice = OfflinePracticeService.instance;
 
-    return 'http://10.0.2.2:3000';
+  String get baseUrl {
+    return ApiConfig.baseUrl;
   }
 
   Map<String, dynamic> get _currentQuestion =>
@@ -210,31 +209,82 @@ class _QuestionScreenState extends State<QuestionScreen> {
         return;
       }
 
+      await _offlinePractice.cacheSession(
+        studentId: widget.studentId,
+        subject: widget.subject,
+        topic: widget.topic,
+        difficulty: widget.difficulty,
+        serverSessionId: generatedSessionId,
+        questions: generatedQuestions,
+      );
+
       setState(() {
         _sessionId = generatedSessionId;
         _questions = generatedQuestions;
         _isLoading = false;
       });
     } on TimeoutException {
-      if (!mounted) {
-        return;
-      }
-
-      setState(() {
-        _isLoading = false;
-        _errorMessage =
-            'The request timed out. Make sure the backend is running.';
-      });
+      await _loadCachedSession(
+        fallbackMessage:
+            'No saved practice is available offline. Download practice while online first.',
+      );
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      await _loadCachedSession(
+        fallbackMessage: _cleanError(error),
+      );
+    }
+  }
 
+  Future<void> _loadCachedSession({required String fallbackMessage}) async {
+    final cached = _offlinePractice.unfinishedSession(
+      studentId: widget.studentId,
+      subject: widget.subject,
+      topic: widget.topic,
+      difficulty: widget.difficulty,
+    );
+
+    if (!mounted) {
+      return;
+    }
+
+    if (cached == null || cached['questions'] is! List) {
       setState(() {
         _isLoading = false;
-        _errorMessage = _cleanError(error);
+        _errorMessage = fallbackMessage.contains('No saved')
+            ? fallbackMessage
+            : 'Unable to connect. Download practice while online first.';
       });
+      return;
     }
+
+    final questions = (cached['questions'] as List)
+        .whereType<Map>()
+        .map(Map<String, dynamic>.from)
+        .toList();
+    final answers = (cached['answers'] as List? ?? const [])
+        .whereType<Map>()
+        .map(Map<String, dynamic>.from)
+        .toList();
+    final sessionId = int.tryParse(cached['serverSessionId']?.toString() ?? '');
+
+    if (questions.isEmpty || sessionId == null) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'The saved practice session is invalid.';
+      });
+      return;
+    }
+
+    setState(() {
+      _sessionId = sessionId;
+      _questions = questions;
+      _submittedAnswers
+        ..clear()
+        ..addAll(answers);
+      _currentQuestionIndex = answers.length.clamp(0, questions.length - 1);
+      _isLoading = false;
+      _errorMessage = null;
+    });
   }
 
   dynamic _decodeJson(String body) {
@@ -354,6 +404,16 @@ class _QuestionScreenState extends State<QuestionScreen> {
       'selected_option': selectedOption,
     });
 
+    unawaited(
+      _offlinePractice.saveAnswers(
+        studentId: widget.studentId,
+        subject: widget.subject,
+        topic: widget.topic,
+        difficulty: widget.difficulty,
+        answers: _submittedAnswers,
+      ),
+    );
+
     setState(() {
       _answerChecked = true;
     });
@@ -399,51 +459,32 @@ class _QuestionScreenState extends State<QuestionScreen> {
       _isSubmittingPractice = true;
     });
 
+    final localScore = _calculateLocalScore();
+    final localXp = localScore;
+
     try {
-      final response = await http
-          .post(
-            Uri.parse('$baseUrl/api/practice/submit'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer ${widget.token}',
-            },
-            body: jsonEncode({
-              'session_id': _sessionId,
-              'answers': _submittedAnswers,
-            }),
-          )
-          .timeout(const Duration(seconds: 60));
+      await _offlinePractice.queueCompletedSession(
+        studentId: widget.studentId,
+        serverSessionId: _sessionId!,
+        answers: _submittedAnswers,
+        score: localScore,
+        totalQuestions: _questions.length,
+        xpEarned: localXp,
+      );
 
-      final dynamic decoded = _decodeJson(response.body);
-
-      if (response.statusCode != 200 && response.statusCode != 201) {
-        throw Exception(
-          _backendMessage(
-            decoded,
-            fallback: 'Failed to submit practice.',
-          ),
-        );
-      }
-
-      if (decoded is! Map) {
-        throw Exception('Invalid submission response.');
-      }
-
-      final responseData = Map<String, dynamic>.from(decoded);
-
-      final score = int.tryParse(responseData['score']?.toString() ?? '0') ?? 0;
-
-      final totalQuestions = int.tryParse(
-            responseData['total_questions']?.toString() ??
-                _questions.length.toString(),
-          ) ??
-          _questions.length;
-
-      final xpEarned = int.tryParse(
-            (responseData['xp_earned'] ?? responseData['exp_earned'] ?? 0)
-                .toString(),
-          ) ??
-          0;
+      final synced = await _offlinePractice.synchronize(
+        studentId: widget.studentId,
+        token: widget.token,
+      );
+      final submission = synced ??
+          PracticeSubmissionResult(
+            sessionId: _sessionId!,
+            score: localScore,
+            totalQuestions: _questions.length,
+            xpEarned: localXp,
+            pending: true,
+            requiresOnlineLogin: _offlinePractice.requiresOnlineLogin,
+          );
 
       if (!mounted) {
         return;
@@ -453,25 +494,17 @@ class _QuestionScreenState extends State<QuestionScreen> {
         context,
         MaterialPageRoute(
           builder: (_) => ResultScreen(
-            score: score,
-            totalQuestions: totalQuestions,
-            xpEarned: xpEarned,
+            score: submission.score,
+            totalQuestions: submission.totalQuestions,
+            xpEarned: submission.xpEarned,
             subject: widget.subject,
             topic: widget.topic,
             difficulty: widget.difficulty,
+            isPending: submission.pending,
+            requiresOnlineLogin: submission.requiresOnlineLogin,
           ),
         ),
       );
-    } on TimeoutException {
-      if (!mounted) {
-        return;
-      }
-
-      setState(() {
-        _isSubmittingPractice = false;
-      });
-
-      _showMessage('Submitting took too long. Please try again.');
     } catch (error) {
       if (!mounted) {
         return;
@@ -483,6 +516,25 @@ class _QuestionScreenState extends State<QuestionScreen> {
 
       _showMessage(_cleanError(error));
     }
+  }
+
+  int _calculateLocalScore() {
+    final answersByQuestion = <int, String>{};
+    for (final answer in _submittedAnswers) {
+      final questionId = int.tryParse(answer['question_id'].toString());
+      if (questionId != null) {
+        answersByQuestion[questionId] =
+            answer['selected_option']?.toString().toUpperCase() ?? '';
+      }
+    }
+
+    return _questions.where((question) {
+      final questionId = int.tryParse(
+        (question['question_id'] ?? question['id'])?.toString() ?? '',
+      );
+      final correct = question['correct_option']?.toString().toUpperCase();
+      return questionId != null && answersByQuestion[questionId] == correct;
+    }).length;
   }
 
   void _showMessage(String message) {

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'config/aoi_config.dart';
 import 'student_quiz_questions.dart';
 
 class QuizzesScreen extends StatefulWidget {
@@ -28,11 +29,7 @@ class _QuizzesScreenState extends State<QuizzesScreen> {
   static const Color softBorder = Color(0xFFE8E1D6);
 
   String get baseUrl {
-    if (kIsWeb) {
-      return 'https://sipnayan-backend-production.up.railway.app';
-    }
-
-    return 'http://10.0.2.2:3000';
+    return ApiConfig.baseUrl;
   }
 
   bool isLoading = true;

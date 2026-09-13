@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+
+import '../config/aoi_config.dart';
 
 const Color _background = Color(0xFFFBFAF5);
 const Color _surface = Color(0xFFFFFFFF);
@@ -13,11 +17,10 @@ class StudentReviewerDetailsScreen extends StatelessWidget {
     required this.primaryColor,
   });
 
-  static const String baseUrl =
-      'https://sipnayan-backend-production.up.railway.app';
-
   final Map<String, dynamic> reviewer;
   final Color primaryColor;
+
+  String get baseUrl => ApiConfig.baseUrl;
 
   String _fullImageUrl(String path) {
     if (path.startsWith('http://') || path.startsWith('https://')) return path;
@@ -168,47 +171,7 @@ class StudentReviewerDetailsScreen extends StatelessWidget {
                                 children: [
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(14),
-                                    child: Image.network(
-                                      _fullImageUrl(
-                                        image['image_url']?.toString() ?? '',
-                                      ),
-                                      fit: BoxFit.contain,
-                                      loadingBuilder: (
-                                        context,
-                                        child,
-                                        loadingProgress,
-                                      ) {
-                                        if (loadingProgress == null) {
-                                          return child;
-                                        }
-                                        return const SizedBox(
-                                          height: 190,
-                                          child: Center(
-                                            child: CircularProgressIndicator(),
-                                          ),
-                                        );
-                                      },
-                                      errorBuilder: (_, __, ___) => Container(
-                                        height: 180,
-                                        color: _background,
-                                        alignment: Alignment.center,
-                                        child: const Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.broken_image_outlined,
-                                              color: _muted,
-                                              size: 38,
-                                            ),
-                                            SizedBox(height: 7),
-                                            Text(
-                                              'Image unavailable',
-                                              style: TextStyle(color: _muted),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
+                                    child: _buildImage(image),
                                   ),
                                   if (image['caption']
                                           ?.toString()
@@ -258,6 +221,54 @@ class StudentReviewerDetailsScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildImage(Map<String, dynamic> image) {
+    final cached = image['offline_image_base64']?.toString();
+    if (cached != null && cached.isNotEmpty) {
+      try {
+        return Image.memory(
+          base64Decode(cached),
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => _imageUnavailable(),
+        );
+      } catch (_) {
+        // Fall back to the network image when cached bytes are invalid.
+      }
+    }
+
+    return Image.network(
+      _fullImageUrl(image['image_url']?.toString() ?? ''),
+      fit: BoxFit.contain,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return const SizedBox(
+          height: 190,
+          child: Center(child: CircularProgressIndicator()),
+        );
+      },
+      errorBuilder: (_, __, ___) => _imageUnavailable(),
+    );
+  }
+
+  Widget _imageUnavailable() {
+    return Container(
+      height: 180,
+      color: _background,
+      alignment: Alignment.center,
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.broken_image_outlined, color: _muted, size: 38),
+          SizedBox(height: 7),
+          Text(
+            'Image unavailable. Open this note online to download it.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: _muted),
+          ),
+        ],
       ),
     );
   }

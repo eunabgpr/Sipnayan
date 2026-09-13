@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'config/aoi_config.dart';
+
 const Color progressBackground = Color(0xFFFBFAF5);
 const Color progressSurface = Color(0xFFFFFFFF);
 const Color progressBorder = Color(0xFFE6E0D5);
@@ -40,11 +42,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   List<_SubjectProgress> _subjects = [];
 
   String get baseUrl {
-    if (kIsWeb) {
-      return 'https://sipnayan-backend-production.up.railway.app';
-    }
-
-    return 'http://10.0.2.2:3000';
+    return ApiConfig.baseUrl;
   }
 
   @override

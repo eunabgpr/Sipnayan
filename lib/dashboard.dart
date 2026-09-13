@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'config/aoi_config.dart';
 import 'progress.dart';
 
 const Color dashboardBackground = Color(0xFFFBFAF5);
@@ -171,11 +172,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String? _leaderboardError;
 
   String get baseUrl {
-    if (kIsWeb) {
-      return 'https://sipnayan-backend-production.up.railway.app';
-    }
-
-    return 'http://10.0.2.2:3000';
+    return ApiConfig.baseUrl;
   }
 
   @override

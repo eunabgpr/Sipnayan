@@ -9,6 +9,8 @@ class ResultScreen extends StatelessWidget {
     required this.subject,
     required this.topic,
     required this.difficulty,
+    this.isPending = false,
+    this.requiresOnlineLogin = false,
   });
 
   final int score;
@@ -17,6 +19,8 @@ class ResultScreen extends StatelessWidget {
   final String subject;
   final String topic;
   final String difficulty;
+  final bool isPending;
+  final bool requiresOnlineLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -86,13 +90,26 @@ class ResultScreen extends StatelessWidget {
                         ),
                         const Divider(height: 32),
                         _ResultItem(
-                          label: 'XP Earned',
+                          label: isPending ? 'XP Pending' : 'XP Earned',
                           value: '+$xpEarned XP',
                           icon: Icons.bolt_rounded,
                         ),
                       ],
                     ),
                   ),
+                  if (isPending) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      requiresOnlineLogin
+                          ? 'Sign in online to sync this saved attempt.'
+                          : 'Saved offline, waiting to sync',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFF245E68),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 28),
                   SizedBox(
                     width: double.infinity,

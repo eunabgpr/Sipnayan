@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../config/aoi_config.dart';
+import '../services/offline_practice_service.dart';
 import 'question_screen.dart';
 import 'student_reviewer_list_screen.dart';
 
@@ -40,6 +43,8 @@ class SubjectDetailScreen extends StatefulWidget {
 }
 
 class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
+  final _offlinePractice = OfflinePracticeService.instance;
+
   String? selectedTopic;
   String selectedDifficulty = 'Easy';
 
@@ -53,11 +58,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
   double _accuracy = 0;
 
   String get baseUrl {
-    if (kIsWeb) {
-      return 'https://sipnayan-backend-production.up.railway.app';
-    }
-
-    return 'http://10.0.2.2:3000';
+    return ApiConfig.baseUrl;
   }
 
   Color get primaryColor {
@@ -212,11 +213,22 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
     await _fetchSubjectStats();
   }
 
+  Future<void> _prefetchPractice(String topic, String difficulty) {
+    return _offlinePractice.prefetchPractice(
+      studentId: widget.studentId,
+      token: widget.token,
+      subject: widget.subject,
+      topic: topic,
+      difficulty: difficulty,
+    );
+  }
+
   Future<void> _openReviewNotes(String topic) async {
     final startPractice = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => StudentReviewerListScreen(
+          studentId: widget.studentId,
           token: widget.token,
           subject: widget.subject,
           topic: topic,
@@ -625,6 +637,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                 setState(() {
                   selectedTopic = topic;
                 });
+                unawaited(_prefetchPractice(topic, selectedDifficulty));
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
@@ -752,6 +765,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
             setState(() {
               selectedDifficulty = 'Easy';
             });
+            if (selectedTopic != null) {
+              unawaited(_prefetchPractice(selectedTopic!, 'Easy'));
+            }
           },
         ),
         const SizedBox(height: 10),
@@ -765,6 +781,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
             setState(() {
               selectedDifficulty = 'Medium';
             });
+            if (selectedTopic != null) {
+              unawaited(_prefetchPractice(selectedTopic!, 'Medium'));
+            }
           },
         ),
         const SizedBox(height: 10),
@@ -778,6 +797,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
             setState(() {
               selectedDifficulty = 'Hard';
             });
+            if (selectedTopic != null) {
+              unawaited(_prefetchPractice(selectedTopic!, 'Hard'));
+            }
           },
         ),
       ],

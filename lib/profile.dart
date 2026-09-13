@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'config/aoi_config.dart';
 import 'screens/login.dart';
 import 'theme_controller.dart';
 
@@ -35,11 +36,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   double _accuracy = 0;
 
   String get baseUrl {
-    if (kIsWeb) {
-      return 'https://sipnayan-backend-production.up.railway.app';
-    }
-
-    return 'http://10.0.2.2:3000';
+    return ApiConfig.baseUrl;
   }
 
   String get _initial {

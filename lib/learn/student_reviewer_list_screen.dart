@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../config/aoi_config.dart';
+import '../services/offline_practice_service.dart';
 import 'student_reviewer_details_screen.dart';
 
 const Color _background = Color(0xFFFBFAF5);
@@ -14,6 +16,7 @@ const Color _border = Color(0xFFE6E0D5);
 class StudentReviewerListScreen extends StatefulWidget {
   const StudentReviewerListScreen({
     super.key,
+    required this.studentId,
     required this.token,
     required this.subject,
     required this.topic,
@@ -21,6 +24,7 @@ class StudentReviewerListScreen extends StatefulWidget {
   });
 
   final String token;
+  final int studentId;
   final String subject;
   final String topic;
   final Color primaryColor;
@@ -30,14 +34,13 @@ class StudentReviewerListScreen extends StatefulWidget {
       _StudentReviewerListScreenState();
 }
 
-class _StudentReviewerListScreenState
-    extends State<StudentReviewerListScreen> {
-  static const String baseUrl =
-      'https://sipnayan-backend-production.up.railway.app';
+class _StudentReviewerListScreenState extends State<StudentReviewerListScreen> {
+  String get baseUrl => ApiConfig.baseUrl;
 
   bool _isLoading = true;
   String? _errorMessage;
   List<Map<String, dynamic>> _reviewers = [];
+  final _offlinePractice = OfflinePracticeService.instance;
 
   @override
   void initState() {
@@ -94,14 +97,36 @@ class _StudentReviewerListScreenState
               .toList()
           : <Map<String, dynamic>>[];
 
+      final reviewersWithOfflineImages =
+          await _offlinePractice.downloadReviewerImages(reviewers);
+
+      await _offlinePractice.cacheReviewers(
+        studentId: widget.studentId,
+        subject: widget.subject,
+        topic: widget.topic,
+        reviewers: reviewersWithOfflineImages,
+      );
+
       if (!mounted) return;
       setState(() {
-        _reviewers = reviewers;
+        _reviewers = reviewersWithOfflineImages;
       });
     } catch (error) {
       if (!mounted) return;
+
+      final cached = _offlinePractice.cachedReviewers(
+        studentId: widget.studentId,
+        subject: widget.subject,
+        topic: widget.topic,
+      );
+
       setState(() {
-        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+        if (cached != null) {
+          _reviewers = cached;
+          _errorMessage = null;
+        } else {
+          _errorMessage = error.toString().replaceFirst('Exception: ', '');
+        }
       });
     } finally {
       if (mounted) {
@@ -259,8 +284,7 @@ class _StudentReviewerListScreenState
       return const _StateCard(
         icon: Icons.menu_book_outlined,
         title: 'No reviewer published yet',
-        message:
-            'Your teacher has not published review notes for this topic.',
+        message: 'Your teacher has not published review notes for this topic.',
       );
     }
 
