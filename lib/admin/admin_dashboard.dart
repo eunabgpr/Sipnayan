@@ -181,7 +181,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Manage Sipnayan users and classes.',
+                  'Manage XNLS users and classes.',
                   style: TextStyle(
                     fontSize: 15,
                     color: Color(0xFF6F6B68),
