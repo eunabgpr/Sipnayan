@@ -338,11 +338,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                           alignment: Alignment.center,
-                          child: const Text(
-                            '🧮',
-                            style: TextStyle(
-                              fontSize: 38,
-                            ),
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            width: 62,
+                            height: 62,
+                            fit: BoxFit.contain,
                           ),
                         ),
                         const SizedBox(
