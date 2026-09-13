@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'config/aoi_config.dart';
+import 'utils/user_error_message.dart';
 
 const Color progressBackground = Color(0xFFFBFAF5);
 const Color progressSurface = Color(0xFFFFFFFF);
@@ -126,7 +127,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+        _errorMessage = userFriendlyError(error);
 
         _isLoading = false;
       });

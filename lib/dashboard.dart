@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'config/aoi_config.dart';
 import 'progress.dart';
+import 'utils/user_error_message.dart';
 
 const Color dashboardBackground = Color(0xFFFBFAF5);
 const Color dashboardSurface = Color(0xFFFFFFFF);
@@ -118,6 +119,7 @@ class _LeaderboardStudent {
     required this.fullName,
     required this.totalXp,
     required this.currentLevel,
+    required this.badges,
     required this.isCurrentUser,
   });
 
@@ -126,6 +128,7 @@ class _LeaderboardStudent {
   final String fullName;
   final int totalXp;
   final int currentLevel;
+  final List<Map<String, dynamic>> badges;
   final bool isCurrentUser;
 
   factory _LeaderboardStudent.fromJson(Map<String, dynamic> json) {
@@ -137,6 +140,12 @@ class _LeaderboardStudent {
           : 'Student',
       totalXp: int.tryParse(json['total_exp']?.toString() ?? '') ?? 0,
       currentLevel: int.tryParse(json['current_level']?.toString() ?? '') ?? 1,
+        badges: (json['badges'] is List)
+          ? (json['badges'] as List)
+            .whereType<Map>()
+            .map((badge) => Map<String, dynamic>.from(badge))
+            .toList()
+          : const <Map<String, dynamic>>[],
       isCurrentUser: json['is_current_user'] == true ||
           json['is_current_user']?.toString() == '1',
     );
@@ -288,7 +297,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+        _errorMessage = userFriendlyError(error);
 
         _isLoading = false;
       });
@@ -1180,6 +1189,18 @@ class _LeaderboardRow extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (student.badges.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: student.badges.take(3).map((badge) {
+                      return _EarnedBadgeChip(
+                        name: badge['badge_name']?.toString() ?? 'Badge',
+                      );
+                    }).toList(),
+                  ),
+                ],
                 const SizedBox(height: 5),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -1216,6 +1237,41 @@ class _LeaderboardRow extends StatelessWidget {
             style: TextStyle(
               color: dashboardMutedText,
               fontSize: 10,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EarnedBadgeChip extends StatelessWidget {
+  const _EarnedBadgeChip({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF3CD),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFFF2C94C)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.workspace_premium_rounded, size: 12, color: Color(0xFFB7791F)),
+          const SizedBox(width: 3),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFF7A5514),
+              fontSize: 9,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/aoi_config.dart';
 import '../services/offline_practice_service.dart';
+import '../utils/user_error_message.dart';
 import 'student_reviewer_details_screen.dart';
 
 const Color _background = Color(0xFFFBFAF5);
@@ -125,7 +126,7 @@ class _StudentReviewerListScreenState extends State<StudentReviewerListScreen> {
           _reviewers = cached;
           _errorMessage = null;
         } else {
-          _errorMessage = error.toString().replaceFirst('Exception: ', '');
+          _errorMessage = userFriendlyError(error);
         }
       });
     } finally {

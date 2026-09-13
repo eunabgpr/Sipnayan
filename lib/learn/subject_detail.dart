@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/aoi_config.dart';
 import '../services/offline_practice_service.dart';
+import '../utils/user_error_message.dart';
 import 'question_screen.dart';
 import 'student_reviewer_list_screen.dart';
 
@@ -161,7 +162,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
       if (!mounted) return;
 
       setState(() {
-        _statsError = error.toString().replaceFirst('Exception: ', '');
+        _statsError = userFriendlyError(error);
 
         _isLoadingStats = false;
       });

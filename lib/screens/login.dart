@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../navigation.dart';
+import '../utils/user_error_message.dart';
 import '../teacher/navigation/teacher_navigation.dart';
 import '../admin/admin_navigation.dart';
 
@@ -224,7 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Connection error: $e',
+            userFriendlyError(e, fallback: 'Unable to sign in.'),
           ),
         ),
       );

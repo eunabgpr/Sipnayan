@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'config/aoi_config.dart';
 import 'student_quiz_questions.dart';
+import 'utils/user_error_message.dart';
 
 class QuizzesScreen extends StatefulWidget {
   const QuizzesScreen({
@@ -193,8 +194,7 @@ class _QuizzesScreenState extends State<QuizzesScreen> {
 
       setState(() {
         isLoading = false;
-        errorMessage =
-            'The request timed out. Make sure the backend is running.';
+        errorMessage = 'Please connect online and try again.';
       });
     } on FormatException {
       if (!mounted) {
@@ -212,10 +212,7 @@ class _QuizzesScreenState extends State<QuizzesScreen> {
 
       setState(() {
         isLoading = false;
-        errorMessage = error.toString().replaceFirst(
-              'Exception: ',
-              '',
-            );
+        errorMessage = userFriendlyError(error);
       });
     }
   }

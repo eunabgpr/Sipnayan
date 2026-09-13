@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/aoi_config.dart';
 import '../services/offline_practice_service.dart';
+import '../utils/user_error_message.dart';
 import 'result_screen.dart';
 import 'widgets/geometry_diagram.dart';
 
@@ -327,7 +328,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
   }
 
   String _cleanError(Object error) {
-    return error.toString().replaceFirst('Exception: ', '');
+    return userFriendlyError(error);
   }
 
   Map<String, dynamic>? _diagramLabels() {

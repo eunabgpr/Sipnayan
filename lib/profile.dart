@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'config/aoi_config.dart';
 import 'screens/login.dart';
+import 'utils/user_error_message.dart';
 import 'theme_controller.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -143,7 +144,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+        _errorMessage = userFriendlyError(error);
 
         _isLoading = false;
       });

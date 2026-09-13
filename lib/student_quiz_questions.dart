@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'utils/user_error_message.dart';
+
 import 'config/aoi_config.dart';
 
 class StudentQuizQuestionsScreen extends StatefulWidget {
@@ -165,8 +167,7 @@ class _StudentQuizQuestionsScreenState
 
       setState(() {
         isLoading = false;
-        errorMessage =
-            'The request timed out. Make sure the backend is running.';
+        errorMessage = 'Please connect online and try again.';
       });
     } on FormatException {
       if (!mounted) {
@@ -184,10 +185,7 @@ class _StudentQuizQuestionsScreenState
 
       setState(() {
         isLoading = false;
-        errorMessage = error.toString().replaceFirst(
-              'Exception: ',
-              '',
-            );
+        errorMessage = userFriendlyError(error);
       });
     }
   }
@@ -437,10 +435,7 @@ class _StudentQuizQuestionsScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            error.toString().replaceFirst(
-                  'Exception: ',
-                  '',
-                ),
+            userFriendlyError(error),
           ),
         ),
       );
