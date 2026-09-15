@@ -159,6 +159,7 @@ class BadgeService {
     required String token,
   }) async {
     final cached = cachedSnapshot(studentId);
+    var invalidServerSnapshot = false;
 
     try {
       final response = await http.get(
@@ -197,6 +198,14 @@ class BadgeService {
       final snapshot = BadgeSnapshot.fromJson(
         Map<String, dynamic>.from(body),
       );
+
+      if (!_isCurrentBadgeDefinition(snapshot)) {
+        invalidServerSnapshot = true;
+        await _box.delete(studentId);
+        throw Exception(
+          'Badge definitions are outdated. Run the production badge seed.',
+        );
+      }
       final previousIds =
           cached?.earnedBadges.map((badge) => badge.badgeId).toSet() ?? {};
       final newlyEarned = cached == null
@@ -217,7 +226,7 @@ class BadgeService {
         newlyEarned: newlyEarned,
       );
     } catch (_) {
-      if (cached != null) {
+      if (cached != null && !invalidServerSnapshot) {
         return BadgeFetchResult(
           snapshot: BadgeSnapshot(
             studentId: cached.studentId,
@@ -241,5 +250,38 @@ class BadgeService {
       Map<String, dynamic>.from(raw),
       isOffline: true,
     );
+  }
+
+  bool _isCurrentBadgeDefinition(BadgeSnapshot snapshot) {
+    const requiredXp = [
+      50,
+      100,
+      200,
+      350,
+      500,
+      750,
+      1000,
+      1500,
+      2000,
+      3000,
+      4000,
+      5000,
+      6500,
+      8000,
+      10000,
+      12000,
+      14000,
+      16000,
+      18000,
+      20000,
+    ];
+
+    final actual = snapshot.badges.map((badge) => badge.requiredXp).toList()
+      ..sort();
+
+    return actual.length == requiredXp.length &&
+        actual.asMap().entries.every(
+              (entry) => entry.value == requiredXp[entry.key],
+            );
   }
 }
