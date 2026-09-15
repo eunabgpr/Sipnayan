@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import '../screens/teacher_assessments.dart';
 import '../screens/teacher_content.dart';
@@ -25,39 +28,86 @@ class TeacherNavigation extends StatefulWidget {
 class _TeacherNavigationState extends State<TeacherNavigation> {
   int _selectedIndex = 0;
 
-  late final List<Widget> _pages;
+  List<Map<String, dynamic>> _classes = [];
+  int? _selectedClassId;
 
   @override
   void initState() {
     super.initState();
+    _selectedClassId = widget.classId;
+    _loadClasses();
+  }
 
-    _pages = [
+  List<Widget> _buildPages() {
+    final classId = _selectedClassId;
+
+    return [
       TeacherDashboard(
         teacherName: widget.teacherName,
-        className: widget.classId == null
+        className: classId == null
             ? 'Loading assigned class'
-            : 'Assigned Class: ${widget.classId}',
+            : 'Assigned Class: $classId',
         token: widget.token,
-        classId: widget.classId,
+        classId: classId,
       ),
       TeacherContent(
         token: widget.token,
-        classId: widget.classId,
+        classId: classId,
       ),
       TeacherAssessments(
         token: widget.token,
-        classId: widget.classId,
+        classId: classId,
       ),
       TeacherQuizzes(
         token: widget.token,
-        classId: widget.classId,
+        classId: classId,
       ),
       TeacherProfile(
         teacherName: widget.teacherName,
         token: widget.token,
-        classId: widget.classId,
+        classId: classId,
       ),
     ];
+  }
+
+  Future<void> _loadClasses() async {
+    try {
+      final response = await http.get(
+        Uri.parse('http://10.0.2.2:3000/api/teacher/classes'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${widget.token}',
+        },
+      );
+
+      if (response.statusCode != 200) return;
+
+      final decoded = jsonDecode(response.body);
+      final rawClasses = decoded is Map ? decoded['classes'] : null;
+
+      if (!mounted || rawClasses is! List) return;
+
+      setState(() {
+        _classes = rawClasses
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+
+        if (_selectedClassId == null && _classes.isNotEmpty) {
+          _selectedClassId = int.tryParse(
+            _classes.first['class_id']?.toString() ?? '',
+          );
+        }
+      });
+    } catch (_) {
+      // The dashboard remains usable with the class supplied at login.
+    }
+  }
+
+  String _classLabel(Map<String, dynamic> item) {
+    final grade = item['grade_level']?.toString() ?? 'Class';
+    final section = item['section']?.toString() ?? '';
+    return '$grade ${section.isEmpty ? '' : '- $section'}'.trim();
   }
 
   void _onItemTapped(int index) {
@@ -69,9 +119,45 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _pages,
+      body: Column(
+        children: [
+          if (_classes.length > 1)
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: DropdownButtonFormField<int>(
+                  value: _selectedClassId,
+                  decoration: const InputDecoration(
+                    labelText: 'Class',
+                    prefixIcon: Icon(Icons.class_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                  items: _classes.map((item) {
+                    final id = int.tryParse(
+                      item['class_id']?.toString() ?? '',
+                    );
+                    return DropdownMenuItem<int>(
+                      value: id,
+                      child: Text(_classLabel(item)),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value == null || value == _selectedClassId) return;
+                    setState(() {
+                      _selectedClassId = value;
+                    });
+                  },
+                ),
+              ),
+            ),
+          Expanded(
+            child: IndexedStack(
+              index: _selectedIndex,
+              children: _buildPages(),
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
