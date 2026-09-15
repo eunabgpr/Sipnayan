@@ -132,24 +132,63 @@ class _LeaderboardStudent {
   final bool isCurrentUser;
 
   factory _LeaderboardStudent.fromJson(Map<String, dynamic> json) {
+    final totalXp = int.tryParse(json['total_exp']?.toString() ?? '') ?? 0;
+    final rawBadges = (json['badges'] is List)
+        ? (json['badges'] as List)
+            .whereType<Map>()
+            .map((badge) => Map<String, dynamic>.from(badge))
+            .toList()
+        : <Map<String, dynamic>>[];
+
     return _LeaderboardStudent(
       rank: int.tryParse(json['rank']?.toString() ?? '') ?? 0,
       userId: int.tryParse(json['user_id']?.toString() ?? '') ?? 0,
       fullName: json['full_name']?.toString().trim().isNotEmpty == true
           ? json['full_name'].toString().trim()
           : 'Student',
-      totalXp: int.tryParse(json['total_exp']?.toString() ?? '') ?? 0,
+      totalXp: totalXp,
       currentLevel: int.tryParse(json['current_level']?.toString() ?? '') ?? 1,
-      badges: (json['badges'] is List)
-          ? (json['badges'] as List)
-              .whereType<Map>()
-              .map((badge) => Map<String, dynamic>.from(badge))
-              .toList()
-          : const <Map<String, dynamic>>[],
+      badges: rawBadges
+          .where((badge) => _effectiveBadgeXp(badge) <= totalXp)
+          .toList(),
       isCurrentUser: json['is_current_user'] == true ||
           json['is_current_user']?.toString() == '1',
     );
   }
+}
+
+int _effectiveBadgeXp(Map<String, dynamic> badge) {
+  final requiredXp = int.tryParse(badge['required_xp']?.toString() ?? '') ?? 0;
+
+  if (requiredXp > 0) return requiredXp;
+
+  const thresholds = [
+    50,
+    100,
+    200,
+    350,
+    500,
+    750,
+    1000,
+    1500,
+    2000,
+    3000,
+    4000,
+    5000,
+    6500,
+    8000,
+    10000,
+    12000,
+    14000,
+    16000,
+    18000,
+    20000,
+  ];
+  final displayOrder =
+      int.tryParse(badge['display_order']?.toString() ?? '') ?? 0;
+  final index = displayOrder - 1;
+
+  return index >= 0 && index < thresholds.length ? thresholds[index] : 0;
 }
 
 class DashboardScreen extends StatefulWidget {
@@ -1373,37 +1412,6 @@ void _showLeaderboardBadgeDetails(
       );
     },
   );
-}
-
-int _effectiveBadgeXp(Map<String, dynamic> badge) {
-  final value = int.tryParse(badge['required_xp']?.toString() ?? '') ?? 0;
-  if (value > 0) return value;
-
-  const thresholds = [
-    50,
-    100,
-    200,
-    350,
-    500,
-    750,
-    1000,
-    1500,
-    2000,
-    3000,
-    4000,
-    5000,
-    6500,
-    8000,
-    10000,
-    12000,
-    14000,
-    16000,
-    18000,
-    20000,
-  ];
-  final order = int.tryParse(badge['display_order']?.toString() ?? '') ?? 0;
-  final index = order - 1;
-  return index >= 0 && index < thresholds.length ? thresholds[index] : 0;
 }
 
 String _formatBadgeXp(int value) {

@@ -260,9 +260,7 @@ class BadgeService {
         Map<String, dynamic>.from(body),
       );
 
-      final normalizedSnapshot = _isCurrentBadgeDefinition(snapshot)
-          ? snapshot
-          : _buildCanonicalSnapshot(snapshot);
+      final normalizedSnapshot = _buildCanonicalSnapshot(snapshot);
       final previousIds =
           cached?.earnedBadges.map((badge) => badge.badgeId).toSet() ?? {};
       final newlyEarned = cached == null
