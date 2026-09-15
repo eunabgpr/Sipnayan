@@ -233,8 +233,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final decodedLeaderboard = jsonDecode(leaderboardResponse.body);
 
         if (leaderboardResponse.statusCode != 200) {
-          leaderboardError = decodedLeaderboard['message']?.toString() ??
-              'Failed to load leaderboard.';
+          if (decodedLeaderboard is Map) {
+            final message = decodedLeaderboard['message']?.toString();
+            final detail = decodedLeaderboard['error']?.toString();
+            leaderboardError = detail != null && detail.isNotEmpty
+                ? '${message ?? 'Failed to load leaderboard.'} ($detail)'
+                : message ?? 'Failed to load leaderboard.';
+          } else {
+            leaderboardError = 'Failed to load leaderboard.';
+          }
         } else {
           final rawLeaderboard = decodedLeaderboard['leaderboard'];
 

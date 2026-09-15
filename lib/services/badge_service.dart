@@ -177,6 +177,9 @@ class BadgeService {
           final errorBody = jsonDecode(response.body);
           if (errorBody is Map && errorBody['message'] != null) {
             message = errorBody['message'].toString();
+            if (errorBody['error'] != null) {
+              message = '$message (${errorBody['error']})';
+            }
           }
         } catch (_) {
           // The server may return an HTML error page for an unavailable route.
