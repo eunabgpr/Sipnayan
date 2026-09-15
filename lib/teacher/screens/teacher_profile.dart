@@ -1,5 +1,9 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import '../../config/aoi_config.dart';
 import '../../screens/login.dart';
 
 const Color teacherProfileBackground = Color(0xFFFBFAF5);
@@ -14,7 +18,7 @@ const Color teacherProfileText = Color(0xFF171717);
 const Color teacherProfileMuted = Color(0xFF6F6B68);
 const Color teacherProfileSoft = Color(0xFFF3EFE7);
 
-class TeacherProfile extends StatelessWidget {
+class TeacherProfile extends StatefulWidget {
   final String teacherName;
   final String token;
   final int? classId;
@@ -26,8 +30,16 @@ class TeacherProfile extends StatelessWidget {
     this.classId,
   });
 
+  @override
+  State<TeacherProfile> createState() => _TeacherProfileState();
+}
+
+class _TeacherProfileState extends State<TeacherProfile> {
+  bool _isLoadingClasses = true;
+  List<Map<String, dynamic>> _assignedClasses = [];
+
   String get _initial {
-    final name = teacherName.trim();
+    final name = widget.teacherName.trim();
 
     if (name.isEmpty) {
       return 'T';
@@ -37,11 +49,59 @@ class TeacherProfile extends StatelessWidget {
   }
 
   String get _className {
-    if (classId == null) {
+    if (widget.classId == null) {
       return 'No assigned class';
     }
 
-    return 'Assigned Class: $classId';
+    return 'Assigned Class: ${widget.classId}';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAssignedClasses();
+  }
+
+  Future<void> _loadAssignedClasses() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/teacher/classes'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${widget.token}',
+        },
+      );
+
+      if (response.statusCode != 200) return;
+
+      final decoded = jsonDecode(response.body);
+      final rawClasses = decoded is Map ? decoded['classes'] : null;
+
+      if (!mounted || rawClasses is! List) return;
+
+      setState(() {
+        _assignedClasses = rawClasses
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+      });
+    } catch (_) {
+      // The profile keeps the login-provided class fallback.
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingClasses = false;
+        });
+      }
+    }
+  }
+
+  String _classLabel(Map<String, dynamic> item) {
+    final grade = item['grade_level']?.toString() ?? 'Class';
+    final section = item['section']?.toString() ?? '';
+    final schoolYear = item['school_year']?.toString() ?? '';
+    return '$grade${section.isEmpty ? '' : ' - $section'}'
+        '${schoolYear.isEmpty ? '' : ' ($schoolYear)'}';
   }
 
   Future<void> _signOut(BuildContext context) async {
@@ -134,6 +194,17 @@ class TeacherProfile extends StatelessWidget {
                   const SizedBox(height: 12),
                   _buildAccountInfo(),
                   const SizedBox(height: 20),
+                  const Text(
+                    'Assigned Classes',
+                    style: TextStyle(
+                      color: teacherProfileText,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildAssignedClasses(),
+                  const SizedBox(height: 20),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
@@ -202,7 +273,7 @@ class TeacherProfile extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            teacherName,
+            widget.teacherName,
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: Colors.white,
@@ -267,7 +338,7 @@ class TeacherProfile extends StatelessWidget {
           _ProfileInfoRow(
             icon: Icons.person_outline_rounded,
             label: 'Full Name',
-            value: teacherName,
+            value: widget.teacherName,
           ),
           const Divider(height: 1),
           const _ProfileInfoRow(
@@ -279,7 +350,7 @@ class TeacherProfile extends StatelessWidget {
           _ProfileInfoRow(
             icon: Icons.class_outlined,
             label: 'Assigned Class',
-            value: classId?.toString() ?? 'None',
+            value: widget.classId?.toString() ?? 'None',
           ),
           const Divider(height: 1),
           const _ProfileInfoRow(
@@ -289,6 +360,81 @@ class TeacherProfile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildAssignedClasses() {
+    if (_isLoadingClasses) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_assignedClasses.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: teacherProfileSurface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: teacherProfileBorder),
+        ),
+        child: const Text(
+          'No classes assigned.',
+          style: TextStyle(color: teacherProfileMuted),
+        ),
+      );
+    }
+
+    return Column(
+      children: _assignedClasses.map((item) {
+        final studentCount = item['total_students']?.toString() ?? '0';
+
+        return Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: teacherProfileSurface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: teacherProfileBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: teacherProfileSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.class_outlined,
+                  color: teacherProfilePrimary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _classLabel(item),
+                      style: const TextStyle(
+                        color: teacherProfileText,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$studentCount students',
+                      style: const TextStyle(color: teacherProfileMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 }

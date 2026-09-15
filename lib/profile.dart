@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'config/aoi_config.dart';
 import 'screens/login.dart';
 import 'utils/user_error_message.dart';
-import 'theme_controller.dart';
 import 'services/badge_service.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -262,20 +261,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             tooltip: 'Refresh profile',
             onPressed: _isLoading ? null : _fetchProfile,
             icon: const Icon(Icons.refresh_rounded),
-          ),
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: ThemeController.mode,
-            builder: (context, mode, _) {
-              final isDark = mode == ThemeMode.dark;
-
-              return IconButton(
-                tooltip: isDark ? 'Switch to light' : 'Switch to dark',
-                icon: Icon(
-                  isDark ? Icons.light_mode : Icons.dark_mode,
-                ),
-                onPressed: ThemeController.toggle,
-              );
-            },
           ),
         ],
       ),
