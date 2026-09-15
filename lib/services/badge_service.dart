@@ -28,6 +28,36 @@ class Badge {
   final bool earned;
   final DateTime? earnedAt;
 
+  int get effectiveRequiredXp {
+    if (requiredXp > 0) return requiredXp;
+
+    const thresholds = [
+      50,
+      100,
+      200,
+      350,
+      500,
+      750,
+      1000,
+      1500,
+      2000,
+      3000,
+      4000,
+      5000,
+      6500,
+      8000,
+      10000,
+      12000,
+      14000,
+      16000,
+      18000,
+      20000,
+    ];
+
+    final index = displayOrder - 1;
+    return index >= 0 && index < thresholds.length ? thresholds[index] : 0;
+  }
+
   factory Badge.fromJson(Map<String, dynamic> json) {
     return Badge(
       badgeId: _toInt(json['badge_id']),
@@ -92,7 +122,8 @@ class BadgeSnapshot {
 
   int get xpNeededForNextBadge => nextBadge == null
       ? 0
-      : (nextBadge!.requiredXp - totalXp).clamp(0, nextBadge!.requiredXp);
+      : (nextBadge!.effectiveRequiredXp - totalXp)
+          .clamp(0, nextBadge!.effectiveRequiredXp);
 
   factory BadgeSnapshot.fromJson(
     Map<String, dynamic> json, {

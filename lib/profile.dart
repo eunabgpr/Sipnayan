@@ -618,8 +618,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    badge.requiredXp > 0
-                        ? '${_formatXp(badge.requiredXp)} XP'
+                    badge.effectiveRequiredXp > 0
+                        ? '${_formatXp(badge.effectiveRequiredXp)} XP'
                         : 'Requirement unavailable',
                     style: TextStyle(
                       color: badge.earned
@@ -653,8 +653,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
-    final previousXp = snapshot.currentBadge?.requiredXp ?? 0;
-    final range = nextBadge.requiredXp - previousXp;
+    final previousXp = snapshot.currentBadge?.effectiveRequiredXp ?? 0;
+    final range = nextBadge.effectiveRequiredXp - previousXp;
     final progress = range <= 0
         ? 1.0
         : ((snapshot.totalXp - previousXp) / range).clamp(0.0, 1.0);
@@ -679,7 +679,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           LinearProgressIndicator(value: progress, minHeight: 8),
           const SizedBox(height: 6),
           Text(
-            '${_formatXp(snapshot.totalXp)} / ${_formatXp(nextBadge.requiredXp)} XP',
+            '${_formatXp(snapshot.totalXp)} / ${_formatXp(nextBadge.effectiveRequiredXp)} XP',
             style: theme.textTheme.bodySmall,
           ),
         ],
@@ -716,7 +716,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return AlertDialog(
           title: Text(badge.name),
           content: Text(
-            '${badge.description}\n\nRequired: ${_formatXp(badge.requiredXp)} XP\n'
+            '${badge.description}\n\nRequired: ${_formatXp(badge.effectiveRequiredXp)} XP\n'
             '${badge.earned ? 'Earned: ${_formatDate(badge.earnedAt)}' : 'Locked'}',
           ),
           actions: [

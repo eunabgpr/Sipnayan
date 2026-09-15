@@ -1347,6 +1347,9 @@ void _showLeaderboardBadgeDetails(
   BuildContext context,
   Map<String, dynamic> badge,
 ) {
+  final requiredXp = _effectiveBadgeXp(badge);
+  final earnedAt = DateTime.tryParse(badge['earned_at']?.toString() ?? '');
+
   showDialog<void>(
     context: context,
     builder: (dialogContext) {
@@ -1354,8 +1357,8 @@ void _showLeaderboardBadgeDetails(
         title: Text(badge['name']?.toString() ?? 'Badge'),
         content: Text(
           '${badge['description']?.toString() ?? ''}\n\n'
-          'Required: ${badge['required_xp']?.toString() ?? '0'} XP\n'
-          'Earned: ${badge['earned_at']?.toString() ?? 'Unknown'}',
+          'Required: ${requiredXp > 0 ? _formatBadgeXp(requiredXp) : 'Unavailable'} XP\n'
+          'Earned: ${earnedAt == null ? 'Unknown' : '${earnedAt.year}-${earnedAt.month.toString().padLeft(2, '0')}-${earnedAt.day.toString().padLeft(2, '0')}'}',
         ),
         actions: [
           TextButton(
@@ -1366,6 +1369,44 @@ void _showLeaderboardBadgeDetails(
       );
     },
   );
+}
+
+int _effectiveBadgeXp(Map<String, dynamic> badge) {
+  final value = int.tryParse(badge['required_xp']?.toString() ?? '') ?? 0;
+  if (value > 0) return value;
+
+  const thresholds = [
+    50,
+    100,
+    200,
+    350,
+    500,
+    750,
+    1000,
+    1500,
+    2000,
+    3000,
+    4000,
+    5000,
+    6500,
+    8000,
+    10000,
+    12000,
+    14000,
+    16000,
+    18000,
+    20000,
+  ];
+  final order = int.tryParse(badge['display_order']?.toString() ?? '') ?? 0;
+  final index = order - 1;
+  return index >= 0 && index < thresholds.length ? thresholds[index] : 0;
+}
+
+String _formatBadgeXp(int value) {
+  return value.toString().replaceAllMapped(
+        RegExp(r'\B(?=(\d{3})+(?!\d))'),
+        (_) => ',',
+      );
 }
 
 class _DividerLine extends StatelessWidget {
