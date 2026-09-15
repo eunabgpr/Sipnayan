@@ -1276,6 +1276,34 @@ class _EarnedBadgeChip extends StatelessWidget {
         return Icons.bolt_rounded;
       case 'problem_solver':
         return Icons.build_rounded;
+      case 'math_rookie':
+        return Icons.auto_awesome_rounded;
+      case 'rising_scholar':
+        return Icons.trending_up_rounded;
+      case 'calculation_pro':
+        return Icons.calculate_rounded;
+      case 'logic_seeker':
+        return Icons.psychology_rounded;
+      case 'math_adventurer':
+        return Icons.explore_rounded;
+      case 'equation_expert':
+        return Icons.functions_rounded;
+      case 'geometry_guardian':
+        return Icons.shield_rounded;
+      case 'math_specialist':
+        return Icons.stars_rounded;
+      case 'knowledge_champion':
+        return Icons.emoji_events_rounded;
+      case 'math_master':
+        return Icons.military_tech_rounded;
+      case 'elite_scholar':
+        return Icons.workspace_premium_rounded;
+      case 'numerical_genius':
+        return Icons.lightbulb_rounded;
+      case 'grand_solver':
+        return Icons.diamond_rounded;
+      case 'sipnayan_hero':
+        return Icons.shield_moon_rounded;
       case 'sipnayan_legend':
         return Icons.workspace_premium_rounded;
       default:
@@ -1285,22 +1313,33 @@ class _EarnedBadgeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final badgeColor = _parseBadgeColor(badge['color']?.toString());
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF3CD),
+          color: badgeColor.withOpacity(0.12),
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFF2C94C)),
+          border: Border.all(color: badgeColor),
         ),
         child: Icon(
           _icon,
           size: 16,
-          color: const Color(0xFFB7791F),
+          color: badgeColor,
         ),
       ),
     );
+  }
+
+  Color _parseBadgeColor(String? value) {
+    final normalized = (value ?? '').replaceFirst('#', '');
+    final parsed = int.tryParse(
+      normalized.length == 6 ? 'FF$normalized' : normalized,
+      radix: 16,
+    );
+    return parsed == null ? const Color(0xFF245E68) : Color(parsed);
   }
 }
 

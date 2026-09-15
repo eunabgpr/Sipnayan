@@ -597,7 +597,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ? _badgeIcon(badge.icon)
                           : Icons.lock_rounded,
                       color: badge.earned
-                          ? const Color(0xFF245E68)
+                          ? _parseBadgeColor(badge.color)
                           : const Color(0xFF9CA3AF),
                       size: 24,
                     ),
@@ -618,7 +618,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    '${_formatXp(badge.requiredXp)} XP',
+                    badge.requiredXp > 0
+                        ? '${_formatXp(badge.requiredXp)} XP'
+                        : 'Requirement unavailable',
                     style: TextStyle(
                       color: badge.earned
                           ? const Color(0xFF6F6B68)
@@ -738,6 +740,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return Icons.bolt_rounded;
       case 'problem_solver':
         return Icons.build_rounded;
+      case 'math_rookie':
+        return Icons.auto_awesome_rounded;
+      case 'rising_scholar':
+        return Icons.trending_up_rounded;
+      case 'calculation_pro':
+        return Icons.calculate_rounded;
+      case 'logic_seeker':
+        return Icons.psychology_rounded;
+      case 'math_adventurer':
+        return Icons.explore_rounded;
+      case 'equation_expert':
+        return Icons.functions_rounded;
+      case 'geometry_guardian':
+        return Icons.shield_rounded;
+      case 'math_specialist':
+        return Icons.stars_rounded;
+      case 'knowledge_champion':
+        return Icons.emoji_events_rounded;
+      case 'math_master':
+        return Icons.military_tech_rounded;
+      case 'elite_scholar':
+        return Icons.workspace_premium_rounded;
+      case 'numerical_genius':
+        return Icons.lightbulb_rounded;
+      case 'grand_solver':
+        return Icons.diamond_rounded;
+      case 'sipnayan_hero':
+        return Icons.shield_moon_rounded;
       case 'geometry_guardian':
         return Icons.shield_rounded;
       case 'algebra_ace':
@@ -759,6 +789,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String _formatDate(DateTime? value) {
     if (value == null) return 'Not earned';
     return '${value.month}/${value.day}/${value.year}';
+  }
+
+  Color _parseBadgeColor(String value) {
+    final normalized = value.replaceFirst('#', '');
+    final parsed = int.tryParse(
+      normalized.length == 6 ? 'FF$normalized' : normalized,
+      radix: 16,
+    );
+    return parsed == null ? const Color(0xFF245E68) : Color(parsed);
   }
 
   Widget _buildStats(ThemeData theme) {

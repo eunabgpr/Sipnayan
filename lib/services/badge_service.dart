@@ -12,6 +12,7 @@ class Badge {
     required this.description,
     required this.requiredXp,
     required this.icon,
+    required this.color,
     required this.displayOrder,
     required this.earned,
     this.earnedAt,
@@ -22,6 +23,7 @@ class Badge {
   final String description;
   final int requiredXp;
   final String icon;
+  final String color;
   final int displayOrder;
   final bool earned;
   final DateTime? earnedAt;
@@ -33,6 +35,7 @@ class Badge {
       description: json['description']?.toString() ?? '',
       requiredXp: _toInt(json['required_xp']),
       icon: json['icon']?.toString() ?? 'military_tech',
+      color: json['color']?.toString() ?? '#245E68',
       displayOrder: _toInt(json['display_order']),
       earned: json['earned'] == true || json['earned']?.toString() == '1',
       earnedAt: _toDate(json['earned_at']),
@@ -46,6 +49,7 @@ class Badge {
       'description': description,
       'required_xp': requiredXp,
       'icon': icon,
+      'color': color,
       'display_order': displayOrder,
       'earned': earned,
       'earned_at': earnedAt?.toIso8601String(),
