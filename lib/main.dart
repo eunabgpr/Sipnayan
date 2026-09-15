@@ -4,6 +4,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'learn/models/user.dart';
 import 'screens/login.dart';
 import 'services/offline_practice_service.dart';
+import 'services/badge_service.dart';
 import 'theme_controller.dart';
 
 Future<void> main() async {
@@ -17,6 +18,7 @@ Future<void> main() async {
 
   await Hive.openBox<User>('users');
   await OfflinePracticeService.instance.initialize();
+  await BadgeService.instance.initialize();
 
   runApp(const SipnayanApp());
 }

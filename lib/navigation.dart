@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 
 import 'services/offline_practice_service.dart';
+import 'services/badge_service.dart';
 import 'dashboard.dart';
 import 'learn.dart';
 import 'profile.dart';
@@ -72,6 +73,10 @@ class _NavigationPageState extends State<NavigationPage>
 
   Future<void> _syncPendingPractice() async {
     await OfflinePracticeService.instance.synchronize(
+      studentId: widget.studentId,
+      token: widget.token,
+    );
+    await BadgeService.instance.synchronize(
       studentId: widget.studentId,
       token: widget.token,
     );

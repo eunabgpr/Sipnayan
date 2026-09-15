@@ -1,13 +1,13 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Badge;
 import 'package:http/http.dart' as http;
 
 import 'config/aoi_config.dart';
 import 'screens/login.dart';
 import 'utils/user_error_message.dart';
 import 'theme_controller.dart';
+import 'services/badge_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   final int studentId;
@@ -35,6 +35,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _correctAnswers = 0;
   int _totalPractices = 0;
   double _accuracy = 0;
+  BadgeSnapshot? _badgeSnapshot;
+  String? _badgeError;
 
   String get baseUrl {
     return ApiConfig.baseUrl;
@@ -140,6 +142,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         _isLoading = false;
       });
+
+      try {
+        final badgeResult = await BadgeService.instance.synchronize(
+          studentId: widget.studentId,
+          token: widget.token,
+        );
+
+        if (!mounted) return;
+
+        setState(() {
+          _badgeSnapshot = badgeResult.snapshot;
+          _badgeError = null;
+        });
+
+        if (badgeResult.newlyEarned.isNotEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _showNewBadgesDialog(badgeResult.newlyEarned);
+            }
+          });
+        }
+      } catch (error) {
+        if (!mounted) return;
+
+        setState(() {
+          _badgeError = userFriendlyError(error);
+        });
+      }
     } catch (error) {
       if (!mounted) return;
 
@@ -327,13 +357,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _buildProfileCard(theme),
         const SizedBox(height: 18),
         Text(
-          'Achievements (0/10)',
+          'Achievements (${_badgeSnapshot?.earnedBadges.length ?? 0}/20)',
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 12),
         _buildAchievements(theme),
+        const SizedBox(height: 12),
+        _buildBadgeProgress(theme),
         const SizedBox(height: 18),
         Text(
           'Stats',
@@ -510,95 +542,223 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildAchievements(ThemeData theme) {
-    final achievements = [
-      {
-        'title': 'First Step!',
-        'description': 'Complete your first practice',
-        'icon': Icons.flag_rounded,
-      },
-      {
-        'title': 'Quick Learner',
-        'description': 'Answer 10 questions correctly',
-        'icon': Icons.bolt_rounded,
-      },
-      {
-        'title': 'Practice Pro',
-        'description': 'Complete 5 practice sessions',
-        'icon': Icons.school_rounded,
-      },
-      {
-        'title': 'Math Explorer',
-        'description': 'Try every subject',
-        'icon': Icons.explore_rounded,
-      },
-    ];
+    final snapshot = _badgeSnapshot;
+
+    if (_badgeError != null && snapshot == null) {
+      return _BadgeStatus(
+        icon: Icons.cloud_off_rounded,
+        message: _badgeError!,
+      );
+    }
+
+    if (snapshot == null || snapshot.badges.isEmpty) {
+      return const _BadgeStatus(
+        icon: Icons.workspace_premium_outlined,
+        message: 'No badges available yet.',
+      );
+    }
 
     return SizedBox(
       height: 168,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.only(bottom: 4),
-        itemCount: achievements.length,
+        itemCount: snapshot.badges.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
-          final achievement = achievements[index];
+          final badge = snapshot.badges[index];
 
-          return Container(
-            width: 156,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFFFFF),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: const Color(0xFFE6E0D5),
+          return GestureDetector(
+            onTap: () => _showBadgeDetails(badge),
+            child: Container(
+              width: 156,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFFFF),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: const Color(0xFFE6E0D5),
+                ),
               ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3EFE7),
-                    borderRadius: BorderRadius.circular(13),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: badge.earned
+                          ? const Color(0xFFF3EFE7)
+                          : const Color(0xFFE5E7EB),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(
+                      badge.earned
+                          ? _badgeIcon(badge.icon)
+                          : Icons.lock_rounded,
+                      color: badge.earned
+                          ? const Color(0xFF245E68)
+                          : const Color(0xFF9CA3AF),
+                      size: 24,
+                    ),
                   ),
-                  child: Icon(
-                    achievement['icon'] as IconData,
-                    color: const Color(0xFF245E68),
-                    size: 24,
+                  const SizedBox(height: 10),
+                  Text(
+                    badge.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: badge.earned
+                          ? const Color(0xFF171717)
+                          : const Color(0xFF9CA3AF),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  achievement['title'] as String,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFF171717),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                  const SizedBox(height: 5),
+                  Text(
+                    '${_formatXp(badge.requiredXp)} XP',
+                    style: TextStyle(
+                      color: badge.earned
+                          ? const Color(0xFF6F6B68)
+                          : const Color(0xFF9CA3AF),
+                      fontSize: 11,
+                      height: 1.3,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  achievement['description'] as String,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFF6F6B68),
-                    fontSize: 11,
-                    height: 1.3,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
       ),
     );
+  }
+
+  Widget _buildBadgeProgress(ThemeData theme) {
+    final snapshot = _badgeSnapshot;
+    final nextBadge = snapshot?.nextBadge;
+
+    if (snapshot == null || nextBadge == null) {
+      return Text(
+        snapshot == null
+            ? 'Badge progress is unavailable.'
+            : 'All badges earned.',
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurface.withOpacity(0.65),
+        ),
+      );
+    }
+
+    final previousXp = snapshot.currentBadge?.requiredXp ?? 0;
+    final range = nextBadge.requiredXp - previousXp;
+    final progress = range <= 0
+        ? 1.0
+        : ((snapshot.totalXp - previousXp) / range).clamp(0.0, 1.0);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Next badge: ${nextBadge.name}',
+            style: theme.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(value: progress, minHeight: 8),
+          const SizedBox(height: 6),
+          Text(
+            '${_formatXp(snapshot.totalXp)} / ${_formatXp(nextBadge.requiredXp)} XP',
+            style: theme.textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showNewBadgesDialog(List<Badge> badges) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Badge earned!'),
+          content: Text(
+            badges.length == 1
+                ? 'You earned ${badges.first.name}.'
+                : 'You earned ${badges.length} new badges.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Continue'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showBadgeDetails(Badge badge) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(badge.name),
+          content: Text(
+            '${badge.description}\n\nRequired: ${_formatXp(badge.requiredXp)} XP\n'
+            '${badge.earned ? 'Earned: ${_formatDate(badge.earnedAt)}' : 'Locked'}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  IconData _badgeIcon(String icon) {
+    switch (icon) {
+      case 'beginner':
+        return Icons.flag_rounded;
+      case 'number_explorer':
+        return Icons.explore_rounded;
+      case 'quick_thinker':
+        return Icons.bolt_rounded;
+      case 'problem_solver':
+        return Icons.build_rounded;
+      case 'geometry_guardian':
+        return Icons.shield_rounded;
+      case 'algebra_ace':
+        return Icons.functions_rounded;
+      case 'sipnayan_legend':
+        return Icons.workspace_premium_rounded;
+      default:
+        return Icons.school_rounded;
+    }
+  }
+
+  String _formatXp(int value) {
+    return value.toString().replaceAllMapped(
+          RegExp(r'\B(?=(\d{3})+(?!\d))'),
+          (match) => ',',
+        );
+  }
+
+  String _formatDate(DateTime? value) {
+    if (value == null) return 'Not earned';
+    return '${value.month}/${value.day}/${value.year}';
   }
 
   Widget _buildStats(ThemeData theme) {
@@ -654,11 +814,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
             value: '$_currentLevel',
           ),
           const Divider(height: 1),
-          const _StatRow(
+          _StatRow(
             label: 'Badges Earned',
-            value: '0',
+            value: '${_badgeSnapshot?.earnedBadges.length ?? 0}',
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BadgeStatus extends StatelessWidget {
+  const _BadgeStatus({required this.icon, required this.message});
+
+  final IconData icon;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 100,
+      child: Center(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: const Color(0xFF6F6B68)),
+            const SizedBox(width: 8),
+            Flexible(child: Text(message)),
+          ],
+        ),
       ),
     );
   }

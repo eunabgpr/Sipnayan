@@ -1,0 +1,242 @@
+import 'dart:convert';
+
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:http/http.dart' as http;
+
+import '../config/aoi_config.dart';
+
+class Badge {
+  const Badge({
+    required this.badgeId,
+    required this.name,
+    required this.description,
+    required this.requiredXp,
+    required this.icon,
+    required this.displayOrder,
+    required this.earned,
+    this.earnedAt,
+  });
+
+  final int badgeId;
+  final String name;
+  final String description;
+  final int requiredXp;
+  final String icon;
+  final int displayOrder;
+  final bool earned;
+  final DateTime? earnedAt;
+
+  factory Badge.fromJson(Map<String, dynamic> json) {
+    return Badge(
+      badgeId: _toInt(json['badge_id']),
+      name: json['name']?.toString() ?? 'Badge',
+      description: json['description']?.toString() ?? '',
+      requiredXp: _toInt(json['required_xp']),
+      icon: json['icon']?.toString() ?? 'military_tech',
+      displayOrder: _toInt(json['display_order']),
+      earned: json['earned'] == true || json['earned']?.toString() == '1',
+      earnedAt: _toDate(json['earned_at']),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'badge_id': badgeId,
+      'name': name,
+      'description': description,
+      'required_xp': requiredXp,
+      'icon': icon,
+      'display_order': displayOrder,
+      'earned': earned,
+      'earned_at': earnedAt?.toIso8601String(),
+    };
+  }
+
+  static int _toInt(dynamic value) {
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static DateTime? _toDate(dynamic value) {
+    if (value is DateTime) return value;
+    return DateTime.tryParse(value?.toString() ?? '');
+  }
+}
+
+class BadgeSnapshot {
+  const BadgeSnapshot({
+    required this.studentId,
+    required this.totalXp,
+    required this.badges,
+    required this.isOffline,
+  });
+
+  final int studentId;
+  final int totalXp;
+  final List<Badge> badges;
+  final bool isOffline;
+
+  List<Badge> get earnedBadges =>
+      badges.where((badge) => badge.earned).toList();
+
+  List<Badge> get lockedBadges =>
+      badges.where((badge) => !badge.earned).toList();
+
+  Badge? get currentBadge => earnedBadges.isEmpty ? null : earnedBadges.last;
+
+  Badge? get nextBadge => lockedBadges.isEmpty ? null : lockedBadges.first;
+
+  int get xpNeededForNextBadge => nextBadge == null
+      ? 0
+      : (nextBadge!.requiredXp - totalXp).clamp(0, nextBadge!.requiredXp);
+
+  factory BadgeSnapshot.fromJson(
+    Map<String, dynamic> json, {
+    bool isOffline = false,
+  }) {
+    final earned = _badgesFromJson(json['earned_badges'], true);
+    final locked = _badgesFromJson(json['locked_badges'], false);
+
+    return BadgeSnapshot(
+      studentId: _toInt(json['student_id']),
+      totalXp: _toInt(json['total_xp']),
+      badges: [...earned, ...locked]
+        ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder)),
+      isOffline: isOffline,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'student_id': studentId,
+      'total_xp': totalXp,
+      'earned_badges': earnedBadges.map((badge) => badge.toJson()).toList(),
+      'locked_badges': lockedBadges.map((badge) => badge.toJson()).toList(),
+    };
+  }
+
+  static List<Badge> _badgesFromJson(dynamic value, bool earned) {
+    if (value is! List) return [];
+
+    return value.whereType<Map>().map((item) {
+      final json = Map<String, dynamic>.from(item);
+      return Badge.fromJson({...json, 'earned': earned});
+    }).toList();
+  }
+
+  static int _toInt(dynamic value) {
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+}
+
+class BadgeFetchResult {
+  const BadgeFetchResult({
+    required this.snapshot,
+    required this.newlyEarned,
+  });
+
+  final BadgeSnapshot snapshot;
+  final List<Badge> newlyEarned;
+}
+
+class BadgeService {
+  BadgeService._();
+
+  static final BadgeService instance = BadgeService._();
+  static const String _boxName = 'student_badges';
+
+  Future<void> initialize() async {
+    if (!Hive.isBoxOpen(_boxName)) {
+      await Hive.openBox<dynamic>(_boxName);
+    }
+  }
+
+  Box<dynamic> get _box => Hive.box<dynamic>(_boxName);
+
+  Future<BadgeFetchResult> synchronize({
+    required int studentId,
+    required String token,
+  }) async {
+    final cached = cachedSnapshot(studentId);
+
+    try {
+      final response = await http.get(
+        Uri.parse('${ApiConfig.baseUrl}/api/students/$studentId/badges'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.statusCode != 200) {
+        var message =
+            'Badge service is unavailable (HTTP ${response.statusCode}).';
+
+        try {
+          final errorBody = jsonDecode(response.body);
+          if (errorBody is Map && errorBody['message'] != null) {
+            message = errorBody['message'].toString();
+          }
+        } catch (_) {
+          // The server may return an HTML error page for an unavailable route.
+        }
+
+        throw Exception(message);
+      }
+
+      final body = jsonDecode(response.body);
+
+      if (body is! Map) {
+        throw Exception('Invalid badge response.');
+      }
+
+      final snapshot = BadgeSnapshot.fromJson(
+        Map<String, dynamic>.from(body),
+      );
+      final previousIds =
+          cached?.earnedBadges.map((badge) => badge.badgeId).toSet() ?? {};
+      final newlyEarned = cached == null
+          ? const <Badge>[]
+          : snapshot.earnedBadges
+              .where((badge) => !previousIds.contains(badge.badgeId))
+              .toList();
+
+      await _box.put(studentId, snapshot.toJson());
+
+      return BadgeFetchResult(
+        snapshot: BadgeSnapshot(
+          studentId: snapshot.studentId,
+          totalXp: snapshot.totalXp,
+          badges: snapshot.badges,
+          isOffline: false,
+        ),
+        newlyEarned: newlyEarned,
+      );
+    } catch (_) {
+      if (cached != null) {
+        return BadgeFetchResult(
+          snapshot: BadgeSnapshot(
+            studentId: cached.studentId,
+            totalXp: cached.totalXp,
+            badges: cached.badges,
+            isOffline: true,
+          ),
+          newlyEarned: const [],
+        );
+      }
+
+      rethrow;
+    }
+  }
+
+  BadgeSnapshot? cachedSnapshot(int studentId) {
+    final raw = _box.get(studentId);
+    if (raw is! Map) return null;
+
+    return BadgeSnapshot.fromJson(
+      Map<String, dynamic>.from(raw),
+      isOffline: true,
+    );
+  }
+}

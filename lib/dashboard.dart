@@ -1191,14 +1191,22 @@ class _LeaderboardRow extends StatelessWidget {
                 ),
                 if (student.badges.isNotEmpty) ...[
                   const SizedBox(height: 5),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: student.badges.take(3).map((badge) {
-                      return _EarnedBadgeChip(
-                        name: badge['badge_name']?.toString() ?? 'Badge',
-                      );
-                    }).toList(),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: student.badges.map((badge) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: _EarnedBadgeChip(
+                            badge: badge,
+                            onTap: () => _showLeaderboardBadgeDetails(
+                              context,
+                              badge,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
                   ),
                 ],
                 const SizedBox(height: 5),
@@ -1246,39 +1254,72 @@ class _LeaderboardRow extends StatelessWidget {
 }
 
 class _EarnedBadgeChip extends StatelessWidget {
-  const _EarnedBadgeChip({required this.name});
+  const _EarnedBadgeChip({required this.badge, required this.onTap});
 
-  final String name;
+  final Map<String, dynamic> badge;
+  final VoidCallback onTap;
+
+  IconData get _icon {
+    switch (badge['icon']?.toString()) {
+      case 'beginner':
+        return Icons.flag_rounded;
+      case 'number_explorer':
+        return Icons.explore_rounded;
+      case 'quick_thinker':
+        return Icons.bolt_rounded;
+      case 'problem_solver':
+        return Icons.build_rounded;
+      case 'sipnayan_legend':
+        return Icons.workspace_premium_rounded;
+      default:
+        return Icons.school_rounded;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF3CD),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFF2C94C)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.workspace_premium_rounded,
-              size: 12, color: Color(0xFFB7791F)),
-          const SizedBox(width: 3),
-          Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF7A5514),
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF3CD),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: const Color(0xFFF2C94C)),
+        ),
+        child: Icon(
+          _icon,
+          size: 16,
+          color: const Color(0xFFB7791F),
+        ),
       ),
     );
   }
+}
+
+void _showLeaderboardBadgeDetails(
+  BuildContext context,
+  Map<String, dynamic> badge,
+) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: Text(badge['name']?.toString() ?? 'Badge'),
+        content: Text(
+          '${badge['description']?.toString() ?? ''}\n\n'
+          'Required: ${badge['required_xp']?.toString() ?? '0'} XP\n'
+          'Earned: ${badge['earned_at']?.toString() ?? 'Unknown'}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 class _DividerLine extends StatelessWidget {
