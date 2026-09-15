@@ -710,17 +710,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showBadgeDetails(Badge badge) {
-    final requiredXp = badge.effectiveRequiredXp;
-
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           title: Text(badge.displayName),
           content: Text(
-            '${badge.description}\n\n'
-            '${requiredXp > 0 ? 'How to earn: Reach ${_formatXp(requiredXp)} XP' : 'How to earn: Complete math activities'}\n'
-            '${badge.earned ? 'Earned: ${_formatDate(badge.earnedAt)}' : 'Locked'}',
+            badge.description,
           ),
           actions: [
             TextButton(

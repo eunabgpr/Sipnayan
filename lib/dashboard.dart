@@ -133,12 +133,6 @@ class _LeaderboardStudent {
 
   factory _LeaderboardStudent.fromJson(Map<String, dynamic> json) {
     final totalXp = int.tryParse(json['total_exp']?.toString() ?? '') ?? 0;
-    final rawBadges = (json['badges'] is List)
-        ? (json['badges'] as List)
-            .whereType<Map>()
-            .map((badge) => Map<String, dynamic>.from(badge))
-            .toList()
-        : <Map<String, dynamic>>[];
 
     return _LeaderboardStudent(
       rank: int.tryParse(json['rank']?.toString() ?? '') ?? 0,
@@ -148,20 +142,36 @@ class _LeaderboardStudent {
           : 'Student',
       totalXp: totalXp,
       currentLevel: int.tryParse(json['current_level']?.toString() ?? '') ?? 1,
-      badges: rawBadges
-          .where((badge) => _effectiveBadgeXp(badge) <= totalXp)
-          .toList(),
+      badges: _canonicalLeaderboardBadges(totalXp),
       isCurrentUser: json['is_current_user'] == true ||
           json['is_current_user']?.toString() == '1',
     );
   }
 }
 
-int _effectiveBadgeXp(Map<String, dynamic> badge) {
-  final requiredXp = int.tryParse(badge['required_xp']?.toString() ?? '') ?? 0;
-
-  if (requiredXp > 0) return requiredXp;
-
+List<Map<String, dynamic>> _canonicalLeaderboardBadges(int totalXp) {
+  const names = [
+    'Beginner',
+    'Number Explorer',
+    'Quick Thinker',
+    'Problem Solver',
+    'Math Rookie',
+    'Rising Scholar',
+    'Calculation Pro',
+    'Logic Seeker',
+    'Math Adventurer',
+    'Equation Expert',
+    'Geometry Guardian',
+    'Algebra Ace',
+    'Math Specialist',
+    'Knowledge Champion',
+    'Math Master',
+    'Elite Scholar',
+    'Numerical Genius',
+    'Grand Solver',
+    'Sipnayan Hero',
+    'Sipnayan Legend',
+  ];
   const thresholds = [
     50,
     100,
@@ -184,11 +194,64 @@ int _effectiveBadgeXp(Map<String, dynamic> badge) {
     18000,
     20000,
   ];
-  final displayOrder =
-      int.tryParse(badge['display_order']?.toString() ?? '') ?? 0;
-  final index = displayOrder - 1;
+  const icons = [
+    'beginner',
+    'number_explorer',
+    'quick_thinker',
+    'problem_solver',
+    'math_rookie',
+    'rising_scholar',
+    'calculation_pro',
+    'logic_seeker',
+    'math_adventurer',
+    'equation_expert',
+    'geometry_guardian',
+    'algebra_ace',
+    'math_specialist',
+    'knowledge_champion',
+    'math_master',
+    'elite_scholar',
+    'numerical_genius',
+    'grand_solver',
+    'sipnayan_hero',
+    'sipnayan_legend',
+  ];
+  const colors = [
+    '#2E7D32',
+    '#1565C0',
+    '#6A1B9A',
+    '#EF6C00',
+    '#00838F',
+    '#558B2F',
+    '#AD1457',
+    '#4527A0',
+    '#0277BD',
+    '#C62828',
+    '#00695C',
+    '#283593',
+    '#7B1FA2',
+    '#F57F17',
+    '#1565C0',
+    '#4E342E',
+    '#00897B',
+    '#5E35B1',
+    '#D84315',
+    '#B8860B',
+  ];
 
-  return index >= 0 && index < thresholds.length ? thresholds[index] : 1 << 30;
+  return [
+    for (var index = 0; index < thresholds.length; index++)
+      if (totalXp >= thresholds[index])
+        {
+          'badge_id': index + 1,
+          'name': names[index],
+          'description': 'Reach ${thresholds[index]} XP to earn this badge.',
+          'required_xp': thresholds[index],
+          'icon': icons[index],
+          'color': colors[index],
+          'display_order': index + 1,
+        },
+  ];
 }
 
 class DashboardScreen extends StatefulWidget {
@@ -294,7 +357,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ) ??
                       0;
 
-                  if (userId == widget.studentId) {
+                  final profileUserId = int.tryParse(
+                        progress['user_id']?.toString() ?? '',
+                      ) ??
+                      widget.studentId;
+                  final isProfileStudent = userId == profileUserId ||
+                      studentJson['full_name']?.toString() ==
+                          progress['full_name']?.toString();
+
+                  if (isProfileStudent) {
                     studentJson['total_exp'] = progress['total_exp'];
                   }
 
@@ -313,7 +384,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ) ??
                 0;
 
-            if (userId == widget.studentId) {
+            final profileUserId = int.tryParse(
+                  progress['user_id']?.toString() ?? '',
+                ) ??
+                widget.studentId;
+            final isProfileStudent = userId == profileUserId ||
+                studentJson['full_name']?.toString() ==
+                    progress['full_name']?.toString();
+
+            if (isProfileStudent) {
               studentJson['total_exp'] = progress['total_exp'];
             }
 
@@ -1402,12 +1481,7 @@ void _showLeaderboardBadgeDetails(
   BuildContext context,
   Map<String, dynamic> badge,
 ) {
-  final requiredXp = _effectiveBadgeXp(badge);
   final displayName = _displayBadgeName(badge);
-  final earningText = requiredXp > 0
-      ? 'How to earn: Reach ${_formatBadgeXp(requiredXp)} XP'
-      : 'How to earn: Complete math activities';
-  final earnedAt = DateTime.tryParse(badge['earned_at']?.toString() ?? '');
 
   showDialog<void>(
     context: context,
@@ -1415,9 +1489,7 @@ void _showLeaderboardBadgeDetails(
       return AlertDialog(
         title: Text(displayName),
         content: Text(
-          '${badge['description']?.toString() ?? ''}\n\n'
-          '$earningText\n'
-          'Earned: ${earnedAt == null ? 'Unknown' : '${earnedAt.year}-${earnedAt.month.toString().padLeft(2, '0')}-${earnedAt.day.toString().padLeft(2, '0')}'}',
+          badge['description']?.toString() ?? '',
         ),
         actions: [
           TextButton(
@@ -1428,13 +1500,6 @@ void _showLeaderboardBadgeDetails(
       );
     },
   );
-}
-
-String _formatBadgeXp(int value) {
-  return value.toString().replaceAllMapped(
-        RegExp(r'\B(?=(\d{3})+(?!\d))'),
-        (_) => ',',
-      );
 }
 
 String _displayBadgeName(Map<String, dynamic> badge) {
