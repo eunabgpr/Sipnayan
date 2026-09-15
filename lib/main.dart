@@ -5,7 +5,6 @@ import 'learn/models/user.dart';
 import 'screens/login.dart';
 import 'services/offline_practice_service.dart';
 import 'services/badge_service.dart';
-import 'theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,17 +34,6 @@ class SipnayanApp extends StatefulWidget {
 }
 
 class SipnayanAppState extends State<SipnayanApp> {
-  ThemeMode _themeMode = ThemeMode.light;
-
-  ThemeMode get themeMode => _themeMode;
-
-  void toggleTheme() {
-    setState(() {
-      _themeMode =
-          _themeMode == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final lightScheme = ColorScheme.fromSeed(
@@ -59,35 +47,14 @@ class SipnayanAppState extends State<SipnayanApp> {
       onSurface: const Color(0xFF1E1B4B),
     );
 
-    final darkScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFFA78BFA),
-      brightness: Brightness.dark,
-    ).copyWith(
-      primary: const Color(0xFFA78BFA),
-      secondary: const Color(0xFFFFA726),
-      tertiary: const Color(0xFF34D399),
-      surface: const Color(0xFF121027),
-      onSurface: const Color(0xFFF5F3FF),
-    );
-
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: ThemeController.mode,
-      builder: (context, mode, child) {
-        return MaterialApp(
-          debugShowCheckedModeBanner: false,
-          title: 'XLNS',
-          themeMode: mode,
-          theme: _buildTheme(
-            lightScheme,
-            Brightness.light,
-          ),
-          darkTheme: _buildTheme(
-            darkScheme,
-            Brightness.dark,
-          ),
-          home: const LoginScreen(),
-        );
-      },
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'XLNS',
+      theme: _buildTheme(
+        lightScheme,
+        Brightness.light,
+      ),
+      home: const LoginScreen(),
     );
   }
 
