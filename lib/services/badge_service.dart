@@ -28,6 +28,33 @@ class Badge {
   final bool earned;
   final DateTime? earnedAt;
 
+  String get displayName {
+    const names = [
+      'Beginner',
+      'Number Explorer',
+      'Quick Thinker',
+      'Problem Solver',
+      'Math Rookie',
+      'Rising Scholar',
+      'Calculation Pro',
+      'Logic Seeker',
+      'Math Adventurer',
+      'Equation Expert',
+      'Geometry Guardian',
+      'Algebra Ace',
+      'Math Specialist',
+      'Knowledge Champion',
+      'Math Master',
+      'Elite Scholar',
+      'Numerical Genius',
+      'Grand Solver',
+      'Sipnayan Hero',
+      'Sipnayan Legend',
+    ];
+    final index = displayOrder - 1;
+    return index >= 0 && index < names.length ? names[index] : name;
+  }
+
   int get effectiveRequiredXp {
     if (requiredXp > 0) return requiredXp;
 
@@ -314,9 +341,16 @@ class BadgeService {
     final actual = snapshot.badges.map((badge) => badge.requiredXp).toList()
       ..sort();
 
-    return actual.length == requiredXp.length &&
-        actual.asMap().entries.every(
-              (entry) => entry.value == requiredXp[entry.key],
-            );
+    final orders = snapshot.badges.map((badge) => badge.displayOrder).toSet();
+    return snapshot.badges.length == requiredXp.length &&
+        orders.length == requiredXp.length &&
+        snapshot.badges.every(
+          (badge) => badge.displayOrder >= 1 && badge.displayOrder <= 20,
+        ) &&
+        actual.length == requiredXp.length &&
+        snapshot.badges
+            .map((badge) => badge.effectiveRequiredXp)
+            .toList()
+            .every((value) => requiredXp.contains(value));
   }
 }

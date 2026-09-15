@@ -1348,16 +1348,20 @@ void _showLeaderboardBadgeDetails(
   Map<String, dynamic> badge,
 ) {
   final requiredXp = _effectiveBadgeXp(badge);
+  final displayName = _displayBadgeName(badge);
+  final earningText = requiredXp > 0
+      ? 'How to earn: Reach ${_formatBadgeXp(requiredXp)} XP'
+      : 'How to earn: Complete math activities';
   final earnedAt = DateTime.tryParse(badge['earned_at']?.toString() ?? '');
 
   showDialog<void>(
     context: context,
     builder: (dialogContext) {
       return AlertDialog(
-        title: Text(badge['name']?.toString() ?? 'Badge'),
+        title: Text(displayName),
         content: Text(
           '${badge['description']?.toString() ?? ''}\n\n'
-          'Required: ${requiredXp > 0 ? _formatBadgeXp(requiredXp) : 'Unavailable'} XP\n'
+          '$earningText\n'
           'Earned: ${earnedAt == null ? 'Unknown' : '${earnedAt.year}-${earnedAt.month.toString().padLeft(2, '0')}-${earnedAt.day.toString().padLeft(2, '0')}'}',
         ),
         actions: [
@@ -1407,6 +1411,36 @@ String _formatBadgeXp(int value) {
         RegExp(r'\B(?=(\d{3})+(?!\d))'),
         (_) => ',',
       );
+}
+
+String _displayBadgeName(Map<String, dynamic> badge) {
+  const names = [
+    'Beginner',
+    'Number Explorer',
+    'Quick Thinker',
+    'Problem Solver',
+    'Math Rookie',
+    'Rising Scholar',
+    'Calculation Pro',
+    'Logic Seeker',
+    'Math Adventurer',
+    'Equation Expert',
+    'Geometry Guardian',
+    'Algebra Ace',
+    'Math Specialist',
+    'Knowledge Champion',
+    'Math Master',
+    'Elite Scholar',
+    'Numerical Genius',
+    'Grand Solver',
+    'Sipnayan Hero',
+    'Sipnayan Legend',
+  ];
+  final order = int.tryParse(badge['display_order']?.toString() ?? '') ?? 0;
+  final index = order - 1;
+  return index >= 0 && index < names.length
+      ? names[index]
+      : badge['name']?.toString() ?? 'Badge';
 }
 
 class _DividerLine extends StatelessWidget {

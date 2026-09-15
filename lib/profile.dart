@@ -604,7 +604,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    badge.name,
+                    badge.displayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
@@ -671,7 +671,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Next badge: ${nextBadge.name}',
+            'Next badge: ${nextBadge.displayName}',
             style: theme.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
@@ -695,7 +695,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           title: const Text('Badge earned!'),
           content: Text(
             badges.length == 1
-                ? 'You earned ${badges.first.name}.'
+                ? 'You earned ${badges.first.displayName}.'
                 : 'You earned ${badges.length} new badges.',
           ),
           actions: [
@@ -710,13 +710,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showBadgeDetails(Badge badge) {
+    final requiredXp = badge.effectiveRequiredXp;
+
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text(badge.name),
+          title: Text(badge.displayName),
           content: Text(
-            '${badge.description}\n\nRequired: ${_formatXp(badge.effectiveRequiredXp)} XP\n'
+            '${badge.description}\n\n'
+            '${requiredXp > 0 ? 'How to earn: Reach ${_formatXp(requiredXp)} XP' : 'How to earn: Complete math activities'}\n'
             '${badge.earned ? 'Earned: ${_formatDate(badge.earnedAt)}' : 'Locked'}',
           ),
           actions: [
