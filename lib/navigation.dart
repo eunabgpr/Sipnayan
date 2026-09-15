@@ -1,5 +1,10 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 
+import 'services/offline_practice_service.dart';
+import 'services/badge_service.dart';
 import 'dashboard.dart';
 import 'learn.dart';
 import 'profile.dart';
@@ -20,14 +25,17 @@ class NavigationPage extends StatefulWidget {
   State<NavigationPage> createState() => _NavigationPageState();
 }
 
-class _NavigationPageState extends State<NavigationPage> {
+class _NavigationPageState extends State<NavigationPage>
+    with WidgetsBindingObserver {
   int _selectedIndex = 0;
 
   late final List<Widget> _pages;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     _pages = [
       DashboardScreen(
@@ -49,6 +57,36 @@ class _NavigationPageState extends State<NavigationPage> {
         token: widget.token,
       ),
     ];
+
+    _syncPendingPractice();
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen(
+          (_) => _syncPendingPractice(),
+        );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncPendingPractice();
+    }
+  }
+
+  Future<void> _syncPendingPractice() async {
+    await OfflinePracticeService.instance.synchronize(
+      studentId: widget.studentId,
+      token: widget.token,
+    );
+    await BadgeService.instance.synchronize(
+      studentId: widget.studentId,
+      token: widget.token,
+    );
+  }
+
+  @override
+  void dispose() {
+    _connectivitySubscription?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   void _onItemTapped(int index) {

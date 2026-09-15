@@ -3,6 +3,8 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 import 'learn/models/user.dart';
 import 'screens/login.dart';
+import 'services/offline_practice_service.dart';
+import 'services/badge_service.dart';
 import 'theme_controller.dart';
 
 Future<void> main() async {
@@ -15,6 +17,8 @@ Future<void> main() async {
   }
 
   await Hive.openBox<User>('users');
+  await OfflinePracticeService.instance.initialize();
+  await BadgeService.instance.initialize();
 
   runApp(const SipnayanApp());
 }
@@ -153,7 +157,7 @@ class SipnayanAppState extends State<SipnayanApp> {
               : const Color(0xFF5D5B86),
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: brightness == Brightness.dark
             ? const Color(0xFF171430)
             : Colors.white,

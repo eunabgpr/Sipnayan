@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../navigation.dart';
+import '../utils/user_error_message.dart';
 import '../teacher/navigation/teacher_navigation.dart';
+import '../admin/admin_navigation.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -70,10 +72,13 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           );
+
           return;
         }
 
-        final Map<String, dynamic> user = Map<String, dynamic>.from(userData);
+        final Map<String, dynamic> user = Map<String, dynamic>.from(
+          userData,
+        );
 
         final String role = user['role']?.toString().trim() ?? '';
 
@@ -97,6 +102,37 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
 
+        // =========================
+        // ADMIN
+        // =========================
+        if (role.toLowerCase() == 'admin') {
+          if (token.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Invalid admin login response.',
+                ),
+              ),
+            );
+
+            return;
+          }
+
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AdminNavigation(
+                token: token,
+              ),
+            ),
+          );
+
+          return;
+        }
+
+        // =========================
+        // TEACHER
+        // =========================
         if (role.toLowerCase() == 'teacher') {
           if (token.isEmpty) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -106,6 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             );
+
             return;
           }
 
@@ -119,7 +156,14 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           );
-        } else {
+
+          return;
+        }
+
+        // =========================
+        // STUDENT
+        // =========================
+        if (role.toLowerCase() == 'student') {
           if (userId == null || token.isEmpty) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -128,6 +172,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             );
+
             return;
           }
 
@@ -140,7 +185,17 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           );
+
+          return;
         }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Unsupported account role: $role',
+            ),
+          ),
+        );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -170,7 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Connection error: $e',
+            userFriendlyError(e, fallback: 'Unable to sign in.'),
           ),
         ),
       );
@@ -187,10 +242,10 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _studentNumberController.dispose();
     _passwordController.dispose();
+
     super.dispose();
   }
 
-// Add it here
   InputDecoration _loginInputDecoration({
     required String hintText,
     required IconData prefixIcon,
@@ -206,11 +261,17 @@ class _LoginScreenState extends State<LoginScreen> {
       filled: true,
       fillColor: fieldColor,
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: borderColor),
+        borderRadius: BorderRadius.circular(
+          18,
+        ),
+        borderSide: BorderSide(
+          color: borderColor,
+        ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(
+          18,
+        ),
         borderSide: BorderSide(
           color: primaryColor,
           width: 1.8,
@@ -220,13 +281,21 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(
+    BuildContext context,
+  ) {
     const Color backgroundColor = Color(0xFFFBFAF5);
+
     const Color cardColor = Color(0xFFFFFFFF);
+
     const Color primaryColor = Color(0xFF98B7BD);
+
     const Color darkTextColor = Color(0xFF171717);
+
     const Color secondaryTextColor = Color(0xFF737373);
+
     const Color borderColor = Color(0xFFE4E1D8);
+
     const Color fieldColor = Color(0xFFFEFDF9);
 
     return Scaffold(
@@ -251,29 +320,34 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // App icon
                         Container(
                           width: 82,
                           height: 82,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F4F1),
-                            borderRadius: BorderRadius.circular(26),
+                            color: const Color(
+                              0xFFF1F4F1,
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              26,
+                            ),
                             border: Border.all(
-                              color: const Color(0xFFD7E1DF),
+                              color: const Color(
+                                0xFFD7E1DF,
+                              ),
                               width: 1.5,
                             ),
                           ),
                           alignment: Alignment.center,
-                          child: const Text(
-                            '🧮',
-                            style: TextStyle(
-                              fontSize: 38,
-                            ),
+                          child: Image.asset(
+                            'assets/images/logo.png',
+                            width: 62,
+                            height: 62,
+                            fit: BoxFit.contain,
                           ),
                         ),
-
-                        const SizedBox(height: 22),
-
+                        const SizedBox(
+                          height: 22,
+                        ),
                         const Text(
                           'X.L.N.S.',
                           textAlign: TextAlign.center,
@@ -284,9 +358,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             letterSpacing: -0.8,
                           ),
                         ),
-
-                        const SizedBox(height: 8),
-
+                        const SizedBox(
+                          height: 8,
+                        ),
                         const Text(
                           'Welcome back! Continue your mathematics journey.',
                           textAlign: TextAlign.center,
@@ -296,10 +370,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             height: 1.4,
                           ),
                         ),
-
-                        const SizedBox(height: 34),
-
-                        // Login card
+                        const SizedBox(
+                          height: 34,
+                        ),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(
@@ -310,7 +383,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: cardColor,
-                            borderRadius: BorderRadius.circular(28),
+                            borderRadius: BorderRadius.circular(
+                              28,
+                            ),
                             border: Border.all(
                               color: borderColor,
                               width: 1.2,
@@ -329,7 +404,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(
+                                  height: 10,
+                                ),
                                 TextFormField(
                                   controller: _studentNumberController,
                                   textInputAction: TextInputAction.next,
@@ -353,7 +430,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     return null;
                                   },
                                 ),
-                                const SizedBox(height: 20),
+                                const SizedBox(
+                                  height: 20,
+                                ),
                                 const Text(
                                   'Password',
                                   style: TextStyle(
@@ -362,7 +441,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(
+                                  height: 10,
+                                ),
                                 TextFormField(
                                   controller: _passwordController,
                                   obscureText: _obscurePassword,
@@ -384,9 +465,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                     primaryColor: primaryColor,
                                     suffixIcon: IconButton(
                                       onPressed: () {
-                                        setState(() {
-                                          _obscurePassword = !_obscurePassword;
-                                        });
+                                        setState(
+                                          () {
+                                            _obscurePassword =
+                                                !_obscurePassword;
+                                          },
+                                        );
                                       },
                                       icon: Icon(
                                         _obscurePassword
@@ -404,7 +488,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     return null;
                                   },
                                 ),
-                                const SizedBox(height: 26),
+                                const SizedBox(
+                                  height: 26,
+                                ),
                                 SizedBox(
                                   height: 58,
                                   child: ElevatedButton(
@@ -413,11 +499,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                       backgroundColor: primaryColor,
                                       foregroundColor: Colors.white,
                                       disabledBackgroundColor:
-                                          primaryColor.withOpacity(0.6),
+                                          primaryColor.withOpacity(
+                                        0.6,
+                                      ),
                                       disabledForegroundColor: Colors.white,
                                       elevation: 0,
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(18),
+                                        borderRadius: BorderRadius.circular(
+                                          18,
+                                        ),
                                       ),
                                     ),
                                     child: _loading
@@ -438,7 +528,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                   ),
                                 ),
-                                const SizedBox(height: 24),
+                                const SizedBox(
+                                  height: 24,
+                                ),
                                 const Row(
                                   children: [
                                     Expanded(
@@ -467,7 +559,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 24),
+                                const SizedBox(
+                                  height: 24,
+                                ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 16,
@@ -475,7 +569,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: fieldColor,
-                                    borderRadius: BorderRadius.circular(18),
+                                    borderRadius: BorderRadius.circular(
+                                      18,
+                                    ),
                                     border: Border.all(
                                       color: borderColor,
                                     ),
@@ -489,7 +585,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                         color: secondaryTextColor,
                                         size: 22,
                                       ),
-                                      SizedBox(width: 12),
+                                      SizedBox(
+                                        width: 12,
+                                      ),
                                       Expanded(
                                         child: Text(
                                           'Need help accessing your account?\nPlease contact your teacher or administrator.',
@@ -501,11 +599,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                           ),
                                         ),
                                       ),
-                                      SizedBox(width: 22),
+                                      SizedBox(
+                                        width: 22,
+                                      ),
                                     ],
                                   ),
                                 ),
-                                const SizedBox(height: 22),
+                                const SizedBox(
+                                  height: 22,
+                                ),
                                 const Text(
                                   'X.L.N.S. v1.0',
                                   textAlign: TextAlign.center,

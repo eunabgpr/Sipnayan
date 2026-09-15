@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../screens/login.dart';
+import 'screens/teacher_assessments.dart';
 
 const Color teacherBackground = Color(0xFFFBFAF5);
 const Color teacherSurface = Color(0xFFFFFFFF);
@@ -191,13 +192,18 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
       final data = Map<String, dynamic>.from(item);
 
       return _TeacherActivity(
+        studentId: _toInt(data['user_id'] ?? data['student_id']),
         title: data['title']?.toString() ??
+            data['full_name']?.toString() ??
             data['description']?.toString() ??
             'Student activity',
-        subtitle:
-            data['subtitle']?.toString() ?? data['time']?.toString() ?? '',
+        subtitle: data['subtitle']?.toString() ??
+            (data['overall_performance'] != null
+                ? '${_toDouble(data['overall_performance']).toStringAsFixed(1)}% overall • ${data['support_status'] ?? 'Updated'}'
+                : data['time']?.toString() ?? ''),
         icon: _activityIcon(
-          data['type']?.toString(),
+          data['type']?.toString() ??
+              (_toInt(data['completed_quizzes']) > 0 ? 'quiz' : 'practice'),
         ),
       );
     }).toList();
@@ -212,14 +218,55 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
       final data = Map<String, dynamic>.from(item);
 
       return _StudentAttention(
+        studentId: _toInt(data['user_id'] ?? data['student_id']),
         studentName: data['student_name']?.toString() ??
             data['full_name']?.toString() ??
             'Student',
-        description: data['description']?.toString() ??
-            data['reason']?.toString() ??
-            'Review student progress',
+        description: _attentionDescription(data),
       );
     }).toList();
+  }
+
+  String _attentionDescription(Map<String, dynamic> data) {
+    final weakestArea = data['weakest_area'];
+
+    if (weakestArea is Map) {
+      final area = Map<String, dynamic>.from(weakestArea);
+      return '${area['subject']} • ${area['topic']} — '
+          '${_toDouble(area['accuracy']).toStringAsFixed(1)}%';
+    }
+
+    if (data['overall_performance'] != null) {
+      return '${_toDouble(data['overall_performance']).toStringAsFixed(1)}% overall performance';
+    }
+
+    return data['description']?.toString() ??
+        data['reason']?.toString() ??
+        'Review student progress';
+  }
+
+  Future<void> _openStudentAssessment(int studentId) async {
+    if (studentId <= 0 || !mounted) return;
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => StudentAssessmentDetails(
+          token: widget.token,
+          studentId: studentId,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openClassAssessments() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TeacherAssessments(
+          token: widget.token,
+          classId: widget.classId,
+        ),
+      ),
+    );
   }
 
   IconData _activityIcon(String? type) {
@@ -538,15 +585,10 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
             ),
             DashboardActionCard(
               title: 'Student Progress',
-              subtitle: 'View student scores and activity',
+              subtitle: 'Assess performance and support needs',
               icon: Icons.bar_chart_outlined,
               accentColor: teacherSecondary,
-              onTap: () {
-                _showComingSoon(
-                  context,
-                  'Student progress',
-                );
-              },
+              onTap: _openClassAssessments,
             ),
             DashboardActionCard(
               title: 'Manage Quizzes',
@@ -581,10 +623,12 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
   Widget _buildBottomSections() {
     final recentActivitySection = RecentActivitySection(
       activities: _recentActivities,
+      onStudentTap: _openStudentAssessment,
     );
 
     final attentionSection = NeedsAttentionSection(
       students: _studentsNeedingAttention,
+      onStudentTap: _openStudentAssessment,
     );
 
     return LayoutBuilder(
@@ -764,10 +808,12 @@ class DashboardActionCard extends StatelessWidget {
 
 class RecentActivitySection extends StatelessWidget {
   final List<_TeacherActivity> activities;
+  final ValueChanged<int> onStudentTap;
 
   const RecentActivitySection({
     super.key,
     required this.activities,
+    required this.onStudentTap,
   });
 
   @override
@@ -784,6 +830,9 @@ class RecentActivitySection extends StatelessWidget {
                 for (int index = 0; index < activities.length; index++) ...[
                   ActivityItem(
                     activity: activities[index],
+                    onTap: activities[index].studentId > 0
+                        ? () => onStudentTap(activities[index].studentId)
+                        : null,
                   ),
                   if (index < activities.length - 1) const Divider(height: 1),
                 ],
@@ -795,10 +844,12 @@ class RecentActivitySection extends StatelessWidget {
 
 class NeedsAttentionSection extends StatelessWidget {
   final List<_StudentAttention> students;
+  final ValueChanged<int> onStudentTap;
 
   const NeedsAttentionSection({
     super.key,
     required this.students,
+    required this.onStudentTap,
   });
 
   @override
@@ -815,6 +866,7 @@ class NeedsAttentionSection extends StatelessWidget {
                 for (int index = 0; index < students.length; index++) ...[
                   AttentionItem(
                     student: students[index],
+                    onTap: () => onStudentTap(students[index].studentId),
                   ),
                   if (index < students.length - 1) const Divider(height: 1),
                 ],
@@ -867,15 +919,18 @@ class DashboardSectionCard extends StatelessWidget {
 
 class ActivityItem extends StatelessWidget {
   final _TeacherActivity activity;
+  final VoidCallback? onTap;
 
   const ActivityItem({
     super.key,
     required this.activity,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      onTap: onTap,
       contentPadding: EdgeInsets.zero,
       leading: Container(
         width: 42,
@@ -904,21 +959,30 @@ class ActivityItem extends StatelessWidget {
                 color: teacherMutedText,
               ),
             ),
+      trailing: onTap == null
+          ? null
+          : const Icon(
+              Icons.chevron_right_rounded,
+              color: teacherMutedText,
+            ),
     );
   }
 }
 
 class AttentionItem extends StatelessWidget {
   final _StudentAttention student;
+  final VoidCallback onTap;
 
   const AttentionItem({
     super.key,
     required this.student,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      onTap: onTap,
       contentPadding: EdgeInsets.zero,
       leading: Container(
         width: 42,
@@ -1072,11 +1136,13 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _TeacherActivity {
+  final int studentId;
   final String title;
   final String subtitle;
   final IconData icon;
 
   const _TeacherActivity({
+    required this.studentId,
     required this.title,
     required this.subtitle,
     required this.icon,
@@ -1084,10 +1150,12 @@ class _TeacherActivity {
 }
 
 class _StudentAttention {
+  final int studentId;
   final String studentName;
   final String description;
 
   const _StudentAttention({
+    required this.studentId,
     required this.studentName,
     required this.description,
   });

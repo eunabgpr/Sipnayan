@@ -5,6 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'utils/user_error_message.dart';
+
+import 'config/aoi_config.dart';
+
 class StudentQuizQuestionsScreen extends StatefulWidget {
   const StudentQuizQuestionsScreen({
     super.key,
@@ -32,11 +36,7 @@ class _StudentQuizQuestionsScreenState
   static const Color softBorder = Color(0xFFE8E1D6);
 
   String get baseUrl {
-    if (kIsWeb) {
-      return 'https://sipnayan-backend-production.up.railway.app';
-    }
-
-    return 'http://10.0.2.2:3000';
+    return ApiConfig.baseUrl;
   }
 
   bool isLoading = true;
@@ -167,8 +167,7 @@ class _StudentQuizQuestionsScreenState
 
       setState(() {
         isLoading = false;
-        errorMessage =
-            'The request timed out. Make sure the backend is running.';
+        errorMessage = 'Please connect online and try again.';
       });
     } on FormatException {
       if (!mounted) {
@@ -186,10 +185,7 @@ class _StudentQuizQuestionsScreenState
 
       setState(() {
         isLoading = false;
-        errorMessage = error.toString().replaceFirst(
-              'Exception: ',
-              '',
-            );
+        errorMessage = userFriendlyError(error);
       });
     }
   }
@@ -439,10 +435,7 @@ class _StudentQuizQuestionsScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            error.toString().replaceFirst(
-                  'Exception: ',
-                  '',
-                ),
+            userFriendlyError(error),
           ),
         ),
       );

@@ -1,10 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import '../config/aoi_config.dart';
+import '../services/offline_practice_service.dart';
+import '../utils/user_error_message.dart';
 import 'question_screen.dart';
+import 'student_reviewer_list_screen.dart';
 
 const Color subjectBackground = Color(0xFFFBFAF5);
 const Color subjectSurface = Color(0xFFFFFFFF);
@@ -39,6 +44,8 @@ class SubjectDetailScreen extends StatefulWidget {
 }
 
 class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
+  final _offlinePractice = OfflinePracticeService.instance;
+
   String? selectedTopic;
   String selectedDifficulty = 'Easy';
 
@@ -52,11 +59,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
   double _accuracy = 0;
 
   String get baseUrl {
-    if (kIsWeb) {
-      return 'https://sipnayan-backend-production.up.railway.app';
-    }
-
-    return 'http://10.0.2.2:3000';
+    return ApiConfig.baseUrl;
   }
 
   Color get primaryColor {
@@ -159,7 +162,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
       if (!mounted) return;
 
       setState(() {
-        _statsError = error.toString().replaceFirst('Exception: ', '');
+        _statsError = userFriendlyError(error);
 
         _isLoadingStats = false;
       });
@@ -211,6 +214,37 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
     await _fetchSubjectStats();
   }
 
+  Future<void> _prefetchPractice(String topic, String difficulty) {
+    return _offlinePractice.prefetchPractice(
+      studentId: widget.studentId,
+      token: widget.token,
+      subject: widget.subject,
+      topic: topic,
+      difficulty: difficulty,
+    );
+  }
+
+  Future<void> _openReviewNotes(String topic) async {
+    final startPractice = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StudentReviewerListScreen(
+          studentId: widget.studentId,
+          token: widget.token,
+          subject: widget.subject,
+          topic: topic,
+          primaryColor: primaryColor,
+        ),
+      ),
+    );
+
+    if (startPractice == true && mounted) {
+      setState(() {
+        selectedTopic = topic;
+      });
+    }
+  }
+
   IconData _subjectIcon() {
     switch (widget.subject) {
       case 'Arithmetic':
@@ -253,28 +287,14 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
         return 'Understand proportional relationships';
       case 'Percentages':
         return 'Solve percentage-based problems';
-      case 'Variables & Expressions':
-        return 'Understand variables and simplify expressions';
-      case 'Linear Equations':
-        return 'Solve equations with one unknown value';
-      case 'Inequalities':
-        return 'Compare values and solve inequality statements';
-      case 'Quadratics':
-        return 'Explore quadratic equations and expressions';
-      case 'Functions':
-        return 'Understand inputs, outputs, and relationships';
-      case 'Basic Shapes':
-        return 'Identify and understand common geometric shapes';
-      case 'Angles':
-        return 'Measure and classify different types of angles';
-      case 'Perimeter':
-        return 'Find the distance around shapes';
-      case 'Area':
-        return 'Calculate the space inside two-dimensional shapes';
-      case 'Volume':
-        return 'Measure the space inside three-dimensional objects';
-      case 'Coordinate Geometry':
-        return 'Work with points and shapes on a coordinate plane';
+      case 'Quadratic Functions — Modeling, Graphing, and Transformations':
+        return 'Model, graph, and transform quadratic functions';
+      case 'Solving Quadratic Equations':
+        return 'Solve quadratic equations using different methods';
+      case 'Properties of Trapezoids and Kites':
+        return 'Study the sides, angles, and diagonals of trapezoids and kites';
+      case 'Triangle Congruence, CPCTC, and Two-Column Proofs':
+        return 'Prove triangle congruence and justify corresponding parts';
       case 'Money & Finance':
         return 'Apply mathematics to money and budgeting';
       case 'Graphs & Charts':
@@ -537,7 +557,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useTwoColumns = constraints.maxWidth >= 430;
+        // Two columns fit comfortably on normal phone widths. Only stack the
+        // cards on unusually narrow layouts.
+        final useTwoColumns = constraints.maxWidth >= 260;
 
         final cards = [
           _StatCard(
@@ -568,6 +590,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
 
         if (!useTwoColumns) {
           return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (int index = 0; index < cards.length; index++) ...[
                 cards[index],
@@ -615,6 +638,7 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                 setState(() {
                   selectedTopic = topic;
                 });
+                unawaited(_prefetchPractice(topic, selectedDifficulty));
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
@@ -675,6 +699,28 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
                               height: 1.35,
                             ),
                           ),
+                          const SizedBox(height: 5),
+                          TextButton.icon(
+                            onPressed: () => _openReviewNotes(topic),
+                            style: TextButton.styleFrom(
+                              foregroundColor: primaryColor,
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              alignment: Alignment.centerLeft,
+                            ),
+                            icon: const Icon(
+                              Icons.auto_stories_outlined,
+                              size: 17,
+                            ),
+                            label: const Text(
+                              'Review Notes',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -720,6 +766,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
             setState(() {
               selectedDifficulty = 'Easy';
             });
+            if (selectedTopic != null) {
+              unawaited(_prefetchPractice(selectedTopic!, 'Easy'));
+            }
           },
         ),
         const SizedBox(height: 10),
@@ -733,6 +782,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
             setState(() {
               selectedDifficulty = 'Medium';
             });
+            if (selectedTopic != null) {
+              unawaited(_prefetchPractice(selectedTopic!, 'Medium'));
+            }
           },
         ),
         const SizedBox(height: 10),
@@ -746,6 +798,9 @@ class _SubjectDetailScreenState extends State<SubjectDetailScreen> {
             setState(() {
               selectedDifficulty = 'Hard';
             });
+            if (selectedTopic != null) {
+              unawaited(_prefetchPractice(selectedTopic!, 'Hard'));
+            }
           },
         ),
       ],
@@ -912,6 +967,7 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       constraints: const BoxConstraints(
         minHeight: 112,
       ),

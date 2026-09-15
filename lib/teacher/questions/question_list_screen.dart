@@ -6,6 +6,14 @@ import 'package:http/http.dart' as http;
 import 'question_details_screen.dart';
 import 'question_form_screen.dart';
 
+const Color _background = Color(0xFFFBFAF5);
+const Color _surface = Color(0xFFFFFFFF);
+const Color _primary = Color(0xFF245E68);
+const Color _text = Color(0xFF171717);
+const Color _muted = Color(0xFF6F6B68);
+const Color _border = Color(0xFFE6E0D5);
+const Color _softPrimary = Color(0xFFDCEBED);
+
 class QuestionListScreen extends StatefulWidget {
   final String token;
   final int? classId;
@@ -138,7 +146,7 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete Question'),
+          title: const Text('Delete Practice Question'),
           content: Text(
             'Are you sure you want to delete:\n\n"$questionText"?\n\n'
             'This action cannot be undone.',
@@ -176,7 +184,7 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
 
     if (questionId == null) {
       _showMessage(
-        'Question ID is missing.',
+        'Practice question ID is missing.',
         isError: true,
       );
       return;
@@ -216,7 +224,8 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
         });
 
         _showMessage(
-          data['message']?.toString() ?? 'Question deleted successfully.',
+          data['message']?.toString() ??
+              'Practice question deleted successfully.',
         );
 
         await _fetchQuestions();
@@ -272,7 +281,7 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
     );
 
     if (created == true && mounted) {
-      _showMessage('Question created successfully.');
+      _showMessage('Practice question created successfully.');
       await _fetchQuestions();
     }
   }
@@ -299,19 +308,31 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Questions'),
-        actions: [
-          IconButton(
-            onPressed: _isLoading ? null : _fetchQuestions,
-            tooltip: 'Refresh questions',
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+      backgroundColor: _background,
       body: Stack(
         children: [
-          _buildBody(),
+          SafeArea(
+            child: RefreshIndicator(
+              color: _primary,
+              onRefresh: _fetchQuestions,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 100),
+                    sliver: SliverToBoxAdapter(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 760),
+                          child: _buildContent(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           if (_isDeleting)
             const ColoredBox(
               color: Color(0x55000000),
@@ -321,36 +342,94 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
             ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: _isDeleting ? null : _openCreateQuestion,
-        tooltip: 'Add question',
-        child: const Icon(Icons.add),
+        backgroundColor: _primary,
+        foregroundColor: Colors.white,
+        tooltip: 'Add practice question',
+        icon: const Icon(Icons.add),
+        label: const Text('Add Question'),
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Practice Questions',
+                    style: TextStyle(
+                      color: _text,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    'Create and manage questions used in student practice activities.',
+                    style: TextStyle(color: _muted, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            IconButton.filledTonal(
+              onPressed: _isLoading ? null : _fetchQuestions,
+              tooltip: 'Refresh practice questions',
+              style: IconButton.styleFrom(
+                backgroundColor: _softPrimary,
+                foregroundColor: _primary,
+              ),
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        _buildQuestionContent(),
+      ],
+    );
+  }
+
+  Widget _buildQuestionContent() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(),
+      return const SizedBox(
+        height: 420,
+        child: Center(
+          child: CircularProgressIndicator(color: _primary),
+        ),
       );
     }
 
     if (_errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 52),
+        decoration: BoxDecoration(
+          color: _surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _border),
+        ),
+        child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(
                 Icons.error_outline,
                 size: 48,
+                color: Color(0xFFB42335),
               ),
               const SizedBox(height: 12),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
+                style: const TextStyle(color: _muted),
               ),
               const SizedBox(height: 16),
               ElevatedButton.icon(
@@ -365,115 +444,146 @@ class _QuestionListScreenState extends State<QuestionListScreen> {
     }
 
     if (_questions.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: _fetchQuestions,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 180),
-            Icon(
-              Icons.quiz_outlined,
-              size: 64,
-            ),
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 64),
+        decoration: BoxDecoration(
+          color: _surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _border),
+        ),
+        child: const Column(
+          children: [
+            Icon(Icons.quiz_outlined, size: 58, color: _muted),
             SizedBox(height: 16),
             Text(
-              'No questions found.\nTap the + button to add one.',
+              'No practice questions yet',
+              style: TextStyle(
+                color: _text,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(height: 7),
+            Text(
+              'Tap Add Question to create the first one.',
               textAlign: TextAlign.center,
+              style: TextStyle(color: _muted),
             ),
           ],
         ),
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _fetchQuestions,
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        itemCount: _questions.length,
-        itemBuilder: (context, index) {
-          final item = _questions[index];
+    final validQuestions = _questions.whereType<Map>().toList();
 
-          if (item is! Map) {
-            return const SizedBox.shrink();
-          }
+    return Column(
+      children: validQuestions.map((item) {
+        final question = Map<String, dynamic>.from(item);
 
-          final question = Map<String, dynamic>.from(item);
-
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: ListTile(
-              leading: const CircleAvatar(
-                child: Icon(Icons.question_mark),
-              ),
-              title: Text(
-                question['question_text']?.toString() ?? 'Untitled question',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  '${question['subject'] ?? 'No subject'} • '
-                  '${question['topic'] ?? 'No topic'} • '
-                  '${question['difficulty'] ?? 'No difficulty'}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              trailing: PopupMenuButton<String>(
-                tooltip: 'Question options',
-                onSelected: (value) async {
-                  switch (value) {
-                    case 'view':
-                      await _openQuestionDetails(question);
-                      break;
-
-                    case 'delete':
-                      await _deleteQuestion(question);
-                      break;
-                  }
-                },
-                itemBuilder: (context) {
-                  return const [
-                    PopupMenuItem(
-                      value: 'view',
-                      child: Row(
-                        children: [
-                          Icon(Icons.visibility_outlined),
-                          SizedBox(width: 12),
-                          Text('View or Edit'),
-                        ],
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: _surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(17),
+              side: const BorderSide(color: _border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () async {
+                await _openQuestionDetails(question);
+              },
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: _softPrimary,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.calculate_outlined,
+                        color: _primary,
                       ),
                     ),
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Row(
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            Icons.delete_outline,
-                            color: Colors.red,
-                          ),
-                          SizedBox(width: 12),
                           Text(
-                            'Delete',
-                            style: TextStyle(
-                              color: Colors.red,
+                            question['question_text']?.toString() ??
+                                'Untitled question',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: _text,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${question['subject'] ?? 'No subject'} • '
+                            '${question['topic'] ?? 'No topic'} • '
+                            '${question['difficulty'] ?? 'No difficulty'}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: _muted,
+                              fontSize: 13,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ];
-                },
+                    PopupMenuButton<String>(
+                      tooltip: 'Practice question options',
+                      color: _surface,
+                      onSelected: (value) async {
+                        if (value == 'view') {
+                          await _openQuestionDetails(question);
+                        } else if (value == 'delete') {
+                          await _deleteQuestion(question);
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem(
+                          value: 'view',
+                          child: Row(
+                            children: [
+                              Icon(Icons.visibility_outlined),
+                              SizedBox(width: 12),
+                              Text('View or Edit'),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(Icons.delete_outline, color: Colors.red),
+                              SizedBox(width: 12),
+                              Text(
+                                'Delete',
+                                style: TextStyle(color: Colors.red),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              onTap: () async {
-                await _openQuestionDetails(question);
-              },
             ),
-          );
-        },
-      ),
+          ),
+        );
+      }).toList(),
     );
   }
 }

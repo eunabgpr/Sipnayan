@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'config/aoi_config.dart';
 import 'progress.dart';
+import 'utils/user_error_message.dart';
 
 const Color dashboardBackground = Color(0xFFFBFAF5);
 const Color dashboardSurface = Color(0xFFFFFFFF);
@@ -117,6 +119,7 @@ class _LeaderboardStudent {
     required this.fullName,
     required this.totalXp,
     required this.currentLevel,
+    required this.badges,
     required this.isCurrentUser,
   });
 
@@ -125,21 +128,130 @@ class _LeaderboardStudent {
   final String fullName;
   final int totalXp;
   final int currentLevel;
+  final List<Map<String, dynamic>> badges;
   final bool isCurrentUser;
 
   factory _LeaderboardStudent.fromJson(Map<String, dynamic> json) {
+    final totalXp = int.tryParse(json['total_exp']?.toString() ?? '') ?? 0;
+
     return _LeaderboardStudent(
       rank: int.tryParse(json['rank']?.toString() ?? '') ?? 0,
       userId: int.tryParse(json['user_id']?.toString() ?? '') ?? 0,
       fullName: json['full_name']?.toString().trim().isNotEmpty == true
           ? json['full_name'].toString().trim()
           : 'Student',
-      totalXp: int.tryParse(json['total_exp']?.toString() ?? '') ?? 0,
+      totalXp: totalXp,
       currentLevel: int.tryParse(json['current_level']?.toString() ?? '') ?? 1,
+      badges: _canonicalLeaderboardBadges(totalXp),
       isCurrentUser: json['is_current_user'] == true ||
           json['is_current_user']?.toString() == '1',
     );
   }
+}
+
+List<Map<String, dynamic>> _canonicalLeaderboardBadges(int totalXp) {
+  const names = [
+    'Beginner',
+    'Number Explorer',
+    'Quick Thinker',
+    'Problem Solver',
+    'Math Rookie',
+    'Rising Scholar',
+    'Calculation Pro',
+    'Logic Seeker',
+    'Math Adventurer',
+    'Equation Expert',
+    'Geometry Guardian',
+    'Algebra Ace',
+    'Math Specialist',
+    'Knowledge Champion',
+    'Math Master',
+    'Elite Scholar',
+    'Numerical Genius',
+    'Grand Solver',
+    'Sipnayan Hero',
+    'Sipnayan Legend',
+  ];
+  const thresholds = [
+    50,
+    100,
+    200,
+    350,
+    500,
+    750,
+    1000,
+    1500,
+    2000,
+    3000,
+    4000,
+    5000,
+    6500,
+    8000,
+    10000,
+    12000,
+    14000,
+    16000,
+    18000,
+    20000,
+  ];
+  const icons = [
+    'beginner',
+    'number_explorer',
+    'quick_thinker',
+    'problem_solver',
+    'math_rookie',
+    'rising_scholar',
+    'calculation_pro',
+    'logic_seeker',
+    'math_adventurer',
+    'equation_expert',
+    'geometry_guardian',
+    'algebra_ace',
+    'math_specialist',
+    'knowledge_champion',
+    'math_master',
+    'elite_scholar',
+    'numerical_genius',
+    'grand_solver',
+    'sipnayan_hero',
+    'sipnayan_legend',
+  ];
+  const colors = [
+    '#2E7D32',
+    '#1565C0',
+    '#6A1B9A',
+    '#EF6C00',
+    '#00838F',
+    '#558B2F',
+    '#AD1457',
+    '#4527A0',
+    '#0277BD',
+    '#C62828',
+    '#00695C',
+    '#283593',
+    '#7B1FA2',
+    '#F57F17',
+    '#1565C0',
+    '#4E342E',
+    '#00897B',
+    '#5E35B1',
+    '#D84315',
+    '#B8860B',
+  ];
+
+  return [
+    for (var index = 0; index < thresholds.length; index++)
+      if (totalXp >= thresholds[index])
+        {
+          'badge_id': index + 1,
+          'name': names[index],
+          'description': 'Reach ${thresholds[index]} XP to earn this badge.',
+          'required_xp': thresholds[index],
+          'icon': icons[index],
+          'color': colors[index],
+          'display_order': index + 1,
+        },
+  ];
 }
 
 class DashboardScreen extends StatefulWidget {
@@ -171,11 +283,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String? _leaderboardError;
 
   String get baseUrl {
-    if (kIsWeb) {
-      return 'https://sipnayan-backend-production.up.railway.app';
-    }
-
-    return 'http://10.0.2.2:3000';
+    return ApiConfig.baseUrl;
   }
 
   @override
@@ -227,19 +335,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
         final decodedLeaderboard = jsonDecode(leaderboardResponse.body);
 
         if (leaderboardResponse.statusCode != 200) {
-          leaderboardError = decodedLeaderboard['message']?.toString() ??
-              'Failed to load leaderboard.';
+          if (decodedLeaderboard is Map) {
+            final message = decodedLeaderboard['message']?.toString();
+            final detail = decodedLeaderboard['error']?.toString();
+            leaderboardError = detail != null && detail.isNotEmpty
+                ? '${message ?? 'Failed to load leaderboard.'} ($detail)'
+                : message ?? 'Failed to load leaderboard.';
+          } else {
+            leaderboardError = 'Failed to load leaderboard.';
+          }
         } else {
           final rawLeaderboard = decodedLeaderboard['leaderboard'];
 
           if (rawLeaderboard is List) {
             leaderboard = rawLeaderboard
                 .whereType<Map>()
-                .map(
-                  (student) => _LeaderboardStudent.fromJson(
-                    Map<String, dynamic>.from(student),
-                  ),
-                )
+                .map((student) {
+                  final studentJson = Map<String, dynamic>.from(student);
+                  final userId = int.tryParse(
+                        studentJson['user_id']?.toString() ?? '',
+                      ) ??
+                      0;
+
+                  final profileUserId = int.tryParse(
+                        progress['user_id']?.toString() ?? '',
+                      ) ??
+                      widget.studentId;
+                  final isProfileStudent = userId == profileUserId ||
+                      studentJson['full_name']?.toString() ==
+                          progress['full_name']?.toString();
+
+                  if (isProfileStudent) {
+                    studentJson['total_exp'] = progress['total_exp'];
+                  }
+
+                  return _LeaderboardStudent.fromJson(studentJson);
+                })
                 .take(5)
                 .toList();
           }
@@ -247,9 +378,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
           final rawCurrentStudent = decodedLeaderboard['current_student'];
 
           if (rawCurrentStudent is Map) {
-            currentStudentRanking = _LeaderboardStudent.fromJson(
-              Map<String, dynamic>.from(rawCurrentStudent),
-            );
+            final studentJson = Map<String, dynamic>.from(rawCurrentStudent);
+            final userId = int.tryParse(
+                  studentJson['user_id']?.toString() ?? '',
+                ) ??
+                0;
+
+            final profileUserId = int.tryParse(
+                  progress['user_id']?.toString() ?? '',
+                ) ??
+                widget.studentId;
+            final isProfileStudent = userId == profileUserId ||
+                studentJson['full_name']?.toString() ==
+                    progress['full_name']?.toString();
+
+            if (isProfileStudent) {
+              studentJson['total_exp'] = progress['total_exp'];
+            }
+
+            currentStudentRanking = _LeaderboardStudent.fromJson(studentJson);
           }
         }
       } catch (_) {
@@ -291,7 +438,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = error.toString().replaceFirst('Exception: ', '');
+        _errorMessage = userFriendlyError(error);
 
         _isLoading = false;
       });
@@ -1183,6 +1330,26 @@ class _LeaderboardRow extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (student.badges.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: student.badges.map((badge) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: _EarnedBadgeChip(
+                            badge: badge,
+                            onTap: () => _showLeaderboardBadgeDetails(
+                              context,
+                              badge,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 5),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -1225,6 +1392,144 @@ class _LeaderboardRow extends StatelessWidget {
       ),
     );
   }
+}
+
+class _EarnedBadgeChip extends StatelessWidget {
+  const _EarnedBadgeChip({required this.badge, required this.onTap});
+
+  final Map<String, dynamic> badge;
+  final VoidCallback onTap;
+
+  IconData get _icon {
+    switch (badge['icon']?.toString()) {
+      case 'beginner':
+        return Icons.flag_rounded;
+      case 'number_explorer':
+        return Icons.explore_rounded;
+      case 'quick_thinker':
+        return Icons.bolt_rounded;
+      case 'problem_solver':
+        return Icons.build_rounded;
+      case 'math_rookie':
+        return Icons.auto_awesome_rounded;
+      case 'rising_scholar':
+        return Icons.trending_up_rounded;
+      case 'calculation_pro':
+        return Icons.calculate_rounded;
+      case 'logic_seeker':
+        return Icons.psychology_rounded;
+      case 'math_adventurer':
+        return Icons.explore_rounded;
+      case 'equation_expert':
+        return Icons.functions_rounded;
+      case 'geometry_guardian':
+        return Icons.shield_rounded;
+      case 'math_specialist':
+        return Icons.stars_rounded;
+      case 'knowledge_champion':
+        return Icons.emoji_events_rounded;
+      case 'math_master':
+        return Icons.military_tech_rounded;
+      case 'elite_scholar':
+        return Icons.workspace_premium_rounded;
+      case 'numerical_genius':
+        return Icons.lightbulb_rounded;
+      case 'grand_solver':
+        return Icons.diamond_rounded;
+      case 'sipnayan_hero':
+        return Icons.shield_moon_rounded;
+      case 'sipnayan_legend':
+        return Icons.workspace_premium_rounded;
+      default:
+        return Icons.school_rounded;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeColor = _parseBadgeColor(badge['color']?.toString());
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: badgeColor.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: badgeColor),
+        ),
+        child: Icon(
+          _icon,
+          size: 16,
+          color: badgeColor,
+        ),
+      ),
+    );
+  }
+
+  Color _parseBadgeColor(String? value) {
+    final normalized = (value ?? '').replaceFirst('#', '');
+    final parsed = int.tryParse(
+      normalized.length == 6 ? 'FF$normalized' : normalized,
+      radix: 16,
+    );
+    return parsed == null ? const Color(0xFF245E68) : Color(parsed);
+  }
+}
+
+void _showLeaderboardBadgeDetails(
+  BuildContext context,
+  Map<String, dynamic> badge,
+) {
+  final displayName = _displayBadgeName(badge);
+
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: Text(displayName),
+        content: Text(
+          badge['description']?.toString() ?? '',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+String _displayBadgeName(Map<String, dynamic> badge) {
+  const names = [
+    'Beginner',
+    'Number Explorer',
+    'Quick Thinker',
+    'Problem Solver',
+    'Math Rookie',
+    'Rising Scholar',
+    'Calculation Pro',
+    'Logic Seeker',
+    'Math Adventurer',
+    'Equation Expert',
+    'Geometry Guardian',
+    'Algebra Ace',
+    'Math Specialist',
+    'Knowledge Champion',
+    'Math Master',
+    'Elite Scholar',
+    'Numerical Genius',
+    'Grand Solver',
+    'Sipnayan Hero',
+    'Sipnayan Legend',
+  ];
+  final order = int.tryParse(badge['display_order']?.toString() ?? '') ?? 0;
+  final index = order - 1;
+  return index >= 0 && index < names.length
+      ? names[index]
+      : badge['name']?.toString() ?? 'Badge';
 }
 
 class _DividerLine extends StatelessWidget {
