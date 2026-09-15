@@ -188,7 +188,7 @@ int _effectiveBadgeXp(Map<String, dynamic> badge) {
       int.tryParse(badge['display_order']?.toString() ?? '') ?? 0;
   final index = displayOrder - 1;
 
-  return index >= 0 && index < thresholds.length ? thresholds[index] : 0;
+  return index >= 0 && index < thresholds.length ? thresholds[index] : 1 << 30;
 }
 
 class DashboardScreen extends StatefulWidget {
@@ -287,11 +287,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
           if (rawLeaderboard is List) {
             leaderboard = rawLeaderboard
                 .whereType<Map>()
-                .map(
-                  (student) => _LeaderboardStudent.fromJson(
-                    Map<String, dynamic>.from(student),
-                  ),
-                )
+                .map((student) {
+                  final studentJson = Map<String, dynamic>.from(student);
+                  final userId = int.tryParse(
+                        studentJson['user_id']?.toString() ?? '',
+                      ) ??
+                      0;
+
+                  if (userId == widget.studentId) {
+                    studentJson['total_exp'] = progress['total_exp'];
+                  }
+
+                  return _LeaderboardStudent.fromJson(studentJson);
+                })
                 .take(5)
                 .toList();
           }
@@ -299,9 +307,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
           final rawCurrentStudent = decodedLeaderboard['current_student'];
 
           if (rawCurrentStudent is Map) {
-            currentStudentRanking = _LeaderboardStudent.fromJson(
-              Map<String, dynamic>.from(rawCurrentStudent),
-            );
+            final studentJson = Map<String, dynamic>.from(rawCurrentStudent);
+            final userId = int.tryParse(
+                  studentJson['user_id']?.toString() ?? '',
+                ) ??
+                0;
+
+            if (userId == widget.studentId) {
+              studentJson['total_exp'] = progress['total_exp'];
+            }
+
+            currentStudentRanking = _LeaderboardStudent.fromJson(studentJson);
           }
         }
       } catch (_) {
