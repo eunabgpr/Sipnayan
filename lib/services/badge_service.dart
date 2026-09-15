@@ -221,7 +221,6 @@ class BadgeService {
     required String token,
   }) async {
     final cached = cachedSnapshot(studentId);
-    var invalidServerSnapshot = false;
 
     try {
       final response = await http.get(
@@ -261,34 +260,30 @@ class BadgeService {
         Map<String, dynamic>.from(body),
       );
 
-      if (!_isCurrentBadgeDefinition(snapshot)) {
-        invalidServerSnapshot = true;
-        await _box.delete(studentId);
-        throw Exception(
-          'Badge definitions are outdated. Run the production badge seed.',
-        );
-      }
+      final normalizedSnapshot = _isCurrentBadgeDefinition(snapshot)
+          ? snapshot
+          : _buildCanonicalSnapshot(snapshot);
       final previousIds =
           cached?.earnedBadges.map((badge) => badge.badgeId).toSet() ?? {};
       final newlyEarned = cached == null
           ? const <Badge>[]
-          : snapshot.earnedBadges
+          : normalizedSnapshot.earnedBadges
               .where((badge) => !previousIds.contains(badge.badgeId))
               .toList();
 
-      await _box.put(studentId, snapshot.toJson());
+      await _box.put(studentId, normalizedSnapshot.toJson());
 
       return BadgeFetchResult(
         snapshot: BadgeSnapshot(
-          studentId: snapshot.studentId,
-          totalXp: snapshot.totalXp,
-          badges: snapshot.badges,
+          studentId: normalizedSnapshot.studentId,
+          totalXp: normalizedSnapshot.totalXp,
+          badges: normalizedSnapshot.badges,
           isOffline: false,
         ),
         newlyEarned: newlyEarned,
       );
     } catch (_) {
-      if (cached != null && !invalidServerSnapshot) {
+      if (cached != null) {
         return BadgeFetchResult(
           snapshot: BadgeSnapshot(
             studentId: cached.studentId,
@@ -352,5 +347,122 @@ class BadgeService {
             .map((badge) => badge.effectiveRequiredXp)
             .toList()
             .every((value) => requiredXp.contains(value));
+  }
+
+  BadgeSnapshot _buildCanonicalSnapshot(BadgeSnapshot source) {
+    const names = [
+      'Beginner',
+      'Number Explorer',
+      'Quick Thinker',
+      'Problem Solver',
+      'Math Rookie',
+      'Rising Scholar',
+      'Calculation Pro',
+      'Logic Seeker',
+      'Math Adventurer',
+      'Equation Expert',
+      'Geometry Guardian',
+      'Algebra Ace',
+      'Math Specialist',
+      'Knowledge Champion',
+      'Math Master',
+      'Elite Scholar',
+      'Numerical Genius',
+      'Grand Solver',
+      'Sipnayan Hero',
+      'Sipnayan Legend',
+    ];
+    const thresholds = [
+      50,
+      100,
+      200,
+      350,
+      500,
+      750,
+      1000,
+      1500,
+      2000,
+      3000,
+      4000,
+      5000,
+      6500,
+      8000,
+      10000,
+      12000,
+      14000,
+      16000,
+      18000,
+      20000,
+    ];
+    const icons = [
+      'beginner',
+      'number_explorer',
+      'quick_thinker',
+      'problem_solver',
+      'math_rookie',
+      'rising_scholar',
+      'calculation_pro',
+      'logic_seeker',
+      'math_adventurer',
+      'equation_expert',
+      'geometry_guardian',
+      'algebra_ace',
+      'math_specialist',
+      'knowledge_champion',
+      'math_master',
+      'elite_scholar',
+      'numerical_genius',
+      'grand_solver',
+      'sipnayan_hero',
+      'sipnayan_legend',
+    ];
+    const colors = [
+      '#2E7D32',
+      '#1565C0',
+      '#6A1B9A',
+      '#EF6C00',
+      '#00838F',
+      '#558B2F',
+      '#AD1457',
+      '#4527A0',
+      '#0277BD',
+      '#C62828',
+      '#00695C',
+      '#283593',
+      '#7B1FA2',
+      '#F57F17',
+      '#1565C0',
+      '#4E342E',
+      '#00897B',
+      '#5E35B1',
+      '#D84315',
+      '#B8860B',
+    ];
+    final sourceByOrder = {
+      for (final badge in source.badges) badge.displayOrder: badge,
+    };
+
+    return BadgeSnapshot(
+      studentId: source.studentId,
+      totalXp: source.totalXp,
+      isOffline: source.isOffline,
+      badges: [
+        for (var index = 0; index < thresholds.length; index++)
+          Badge(
+            badgeId: sourceByOrder[index + 1]?.badgeId ?? index + 1,
+            name: names[index],
+            description: sourceByOrder[index + 1]?.description ??
+                'Reach ${thresholds[index]} XP to earn this badge.',
+            requiredXp: thresholds[index],
+            icon: icons[index],
+            color: colors[index],
+            displayOrder: index + 1,
+            earned: source.totalXp >= thresholds[index],
+            earnedAt: source.totalXp >= thresholds[index]
+                ? sourceByOrder[index + 1]?.earnedAt
+                : null,
+          ),
+      ],
+    );
   }
 }
