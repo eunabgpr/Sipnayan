@@ -8,6 +8,7 @@ import '../screens/teacher_assessments.dart';
 import '../screens/teacher_content.dart';
 import '../screens/teacher_profile.dart';
 import '../screens/teacher_quizzes.dart';
+import '../screens/teacher_students.dart';
 import '../teacher_dashboard.dart';
 
 const Color _navBackground = Color(0xFFFBFAF5);
@@ -145,6 +146,10 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
         token: widget.token,
         classId: classId,
       ),
+      TeacherStudents(
+        token: widget.token,
+        classId: classId,
+      ),
       TeacherContent(
         token: widget.token,
         classId: classId,
@@ -277,6 +282,11 @@ class _TeacherNavigationState extends State<TeacherNavigation> {
             icon: Icon(Icons.home_outlined),
             activeIcon: Icon(Icons.home),
             label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.groups_outlined),
+            activeIcon: Icon(Icons.groups),
+            label: 'Students',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.menu_book_outlined),
