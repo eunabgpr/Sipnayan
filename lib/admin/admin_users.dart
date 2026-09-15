@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'admin_teacher_classes.dart';
+
 class AdminUsers extends StatefulWidget {
   final String token;
 
@@ -1164,6 +1166,21 @@ class _AdminUsersState extends State<AdminUsers> {
                 );
               }
 
+              if (value == 'classes') {
+                final teacherId = int.tryParse(user['user_id'].toString());
+                if (teacherId != null) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AdminTeacherClassesScreen(
+                        token: widget.token,
+                        initialTeacherId: teacherId,
+                      ),
+                    ),
+                  ).then((_) => _loadData());
+                }
+              }
+
               if (value == 'status') {
                 _toggleStatus(
                   user,
@@ -1193,6 +1210,23 @@ class _AdminUsersState extends State<AdminUsers> {
                   ],
                 ),
               ),
+              if (role == 'Teacher')
+                const PopupMenuItem(
+                  value: 'classes',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.class_outlined,
+                      ),
+                      SizedBox(
+                        width: 10,
+                      ),
+                      Text(
+                        'Manage Classes',
+                      ),
+                    ],
+                  ),
+                ),
               PopupMenuItem(
                 value: 'status',
                 child: Row(

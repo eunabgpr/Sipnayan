@@ -23,6 +23,7 @@ class _AdminClassesState extends State<AdminClasses> {
   String? _errorMessage;
 
   List<dynamic> _classes = [];
+  List<dynamic> _users = [];
 
   @override
   void initState() {
@@ -51,6 +52,21 @@ class _AdminClassesState extends State<AdminClasses> {
         setState(() {
           _classes = data is List ? data : [];
         });
+
+        final usersResponse = await http.get(
+          Uri.parse('$baseUrl/api/admin/users'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ${widget.token}',
+          },
+        );
+
+        if (usersResponse.statusCode == 200) {
+          final usersData = jsonDecode(usersResponse.body);
+          setState(() {
+            _users = usersData is List ? usersData : [];
+          });
+        }
       } else {
         final data = jsonDecode(response.body);
 
@@ -68,6 +84,103 @@ class _AdminClassesState extends State<AdminClasses> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  List<dynamic> get _activeTeachers {
+    return _users.where((user) {
+      return user['role'] == 'Teacher' && user['status'] == 'Active';
+    }).toList();
+  }
+
+  Future<void> _assignTeacherToClass(dynamic classItem) async {
+    if (_activeTeachers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No active teachers are available.')),
+      );
+      return;
+    }
+
+    int? selectedTeacherId;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text(
+                'Assign Teacher to ${classItem['grade_level']} - ${classItem['section']}',
+              ),
+              content: SizedBox(
+                width: 420,
+                child: DropdownButtonFormField<int>(
+                  initialValue: selectedTeacherId,
+                  decoration: const InputDecoration(
+                    labelText: 'Teacher',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: _activeTeachers.map((teacher) {
+                    return DropdownMenuItem<int>(
+                      value: int.tryParse(teacher['user_id'].toString()),
+                      child:
+                          Text(teacher['full_name']?.toString() ?? 'Teacher'),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    setDialogState(() {
+                      selectedTeacherId = value;
+                    });
+                  },
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: selectedTeacherId == null
+                      ? null
+                      : () async {
+                          final response = await http.put(
+                            Uri.parse(
+                              '$baseUrl/api/admin/classes/${classItem['class_id']}/teacher',
+                            ),
+                            headers: {
+                              'Content-Type': 'application/json',
+                              'Authorization': 'Bearer ${widget.token}',
+                            },
+                            body: jsonEncode({
+                              'teacher_id': selectedTeacherId,
+                            }),
+                          );
+
+                          if (!dialogContext.mounted) return;
+
+                          if (response.statusCode == 200) {
+                            Navigator.pop(dialogContext, true);
+                          } else {
+                            final data = jsonDecode(response.body);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  data['message'] ?? 'Assignment failed.',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                  child: const Text('Assign'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (result == true) {
+      await _fetchClasses();
     }
   }
 
@@ -599,11 +712,25 @@ class _AdminClassesState extends State<AdminClasses> {
                 );
               }
 
+              if (value == 'assign_teacher') {
+                _assignTeacherToClass(classItem);
+              }
+
               if (value == 'delete') {
                 _deleteClass(classItem);
               }
             },
             itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: 'assign_teacher',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_add_alt_1_outlined),
+                    SizedBox(width: 10),
+                    Text('Assign Teacher'),
+                  ],
+                ),
+              ),
               PopupMenuItem(
                 value: 'edit',
                 child: Row(

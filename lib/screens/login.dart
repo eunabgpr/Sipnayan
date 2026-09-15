@@ -92,6 +92,12 @@ class _LoginScreenState extends State<LoginScreen> {
           user['class_id']?.toString() ?? '',
         );
 
+        final List<Map<String, dynamic>> classes =
+            (user['classes'] as List<dynamic>? ?? const [])
+                .whereType<Map>()
+                .map((item) => Map<String, dynamic>.from(item))
+                .toList();
+
         final String fullName = user['full_name']?.toString() ?? 'User';
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -152,6 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
               builder: (_) => TeacherNavigation(
                 teacherName: fullName,
                 classId: classId,
+                initialClasses: classes,
                 token: token,
               ),
             ),
