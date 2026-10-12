@@ -34,18 +34,25 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final response = await http.post(
-        Uri.parse(
-          'https://sipnayan-backend-production.up.railway.app/api/auth/login',
-        ),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'student_number': _studentNumberController.text.trim(),
-          'password': _passwordController.text.trim(),
-        }),
-      );
+      final response = await http
+          .post(
+            Uri.parse(
+              'https://sipnayan-backend-production.up.railway.app/api/auth/login',
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({
+              'student_number': _studentNumberController.text.trim(),
+              'password': _passwordController.text.trim(),
+            }),
+          )
+          .timeout(
+            const Duration(seconds: 20),
+            onTimeout: () => throw Exception(
+              'The server is busy. Please try again in a moment.',
+            ),
+          );
 
       final dynamic decodedBody = jsonDecode(response.body);
 
